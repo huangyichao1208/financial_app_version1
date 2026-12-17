@@ -1,0 +1,39 @@
+# Financial App Version 1 — Requirements
+
+**FR-01 scope confirmed and implemented.** Roger supplies the quarterly JSON file. The app reads it without generating or modifying it.
+
+## 1. Purpose
+
+Help an individual investor review quarterly stock lists, choose companies to research and keep research notes over time.
+
+## 2. First milestone — Review one quarter
+
+As an investor, I want to see which companies had the largest gap gains for a reporting quarter so I can decide which companies to investigate first.
+
+The first milestone covers a read-only view of the configured reporting quarter. Quarter selection, changing the sort order and opening a company profile are candidates for later steps.
+
+### FR-01 — Display Net Profit Gap Stocks
+
+- Show the reporting year and quarter alongside the list.
+- Show each listed company's name, six-digit stock code, announcement date and gap gain. Preserve leading zeros in codes.
+- Display gap gains as signed percentages with two decimal places. Sort by gain from highest to lowest, then by most recent announcement for equal gains.
+- Use the reporting period assigned to the list. An announcement can occur after the quarter ends.
+- Distinguish an unavailable quarterly list from an available list with no companies.
+
+### Acceptance examples
+
+Given a 2026 Q2 list containing only the following three records, opening the homepage shows **2026 Q2** and these entries in this order.
+
+| Company | Stock code | Announcement date | Gap gain |
+| --- | --- | --- | ---: |
+| 富瀚微 | 300613 | 2026-07-31 | +15.60% |
+| 同宇新材 | 301630 | 2026-08-26 | +14.10% |
+| 卫星化学 | 002648 | 2026-06-23 | +9.60% |
+
+These examples come from the original app's `data/gapstocks/gapstock_20260630.json`. The third record stores the gain as `0.096`.
+
+| Additional case | Expected result |
+| --- | --- |
+| Two companies have equal gains and announce on July 10 and July 12 | The July 12 entry appears first. |
+| The quarter has no data source | The page says no data source is available for this period. |
+| The list exists but contains an empty array | The page says there are no companies in this period. |

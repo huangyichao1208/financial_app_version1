@@ -1,0 +1,13 @@
+[project]
+name = "financial-app-version1"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = ["flask>=3,<4"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

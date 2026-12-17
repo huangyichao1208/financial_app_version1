@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ period }} · Net Profit Gap Stocks</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <small>Quarterly research</small>
+      <h1>Net Profit Gap Stocks</h1>
+    </div>
+    <div class="period">{{ period }}</div>
+  </header>
+  {% if stocks %}
+  <p>{{ stocks|length }} companies · Highest gap first</p>
+  <table>
+    <thead><tr><th>Company</th><th>Stock code</th><th>Announcement date</th><th>Gap gain ↓</th></tr></thead>
+    <tbody>
+    {% for stock in stocks %}
+      <tr>
+        <th scope="row" lang="zh">{{ stock["股票简称"] }}</th>
+        <td>{{ stock["股票代码"] }}</td>
+        <td>{{ stock["公告日期"] }}</td>
+        <td class="{{ 'negative' if stock['跳空涨幅'] < 0 else 'gain' }}">{{ '%+.2f%%'|format(stock["跳空涨幅"] * 100) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% elif stocks is none %}
+  <p>No data source available for this period.</p>
+  {% else %}
+  <p>No companies in this period.</p>
+  {% endif %}
+</main>
+</body>
+</html>
