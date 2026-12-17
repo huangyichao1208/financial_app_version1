@@ -37,3 +37,12 @@ These examples come from the original app's `data/gapstocks/gapstock_20260630.js
 | Two companies have equal gains and announce on July 10 and July 12 | The July 12 entry appears first. |
 | The quarter has no data source | The page says no data source is available for this period. |
 | The list exists but contains an empty array | The page says there are no companies in this period. |
+
+## FR-02 — Choose a reporting period
+
+Select a year and quarter and press Apply to display only that quarter's records. Keep the selection visible and preserve FR-01 ordering and formatting.
+
+- Opening / defaults to the configured file (currently 2026 Q2, 111 companies).
+- Offer years found in the supplied files plus the default year. Offer Q1 through Q4 for each year.
+- Selecting 2025 Q3 shows 23 companies with the current files. Reloading keeps that selection.
+- Selecting 2024 Q2 shows the missing-source message and no stale rows.

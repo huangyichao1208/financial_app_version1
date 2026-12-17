@@ -18,3 +18,8 @@ tbody tr:hover { background: #ecf7f5; }
   td { white-space: nowrap; }
   .period { padding: .5rem; }
 }
+form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin: 1.5rem 0; }
+label { display: grid; gap: .3rem; font-size: .9rem; font-weight: 600; }
+select, button { height: 2.6rem; padding: 0 .8rem; border: 1px solid #bdcbd5; border-radius: .4rem; background: white; color: inherit; font: inherit; cursor: pointer; }
+button { background: #08705b; border-color: #08705b; color: white; }
+button:hover { background: #075c4c; }

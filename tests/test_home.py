@@ -35,3 +35,29 @@ def test_empty(stock_file):
     """Check the message when the stock list is empty."""
     stock_file.write_text("[]")
     assert b"No companies" in app.test_client().get("/").data
+
+
+def test_select_period(stock_file):
+    """Check that Apply loads the chosen file and preserves the selection."""
+    other = stock_file.with_name("gapstock_20240630.json")
+    other.write_text("[]")
+    client = app.test_client()
+    assert b'2024</option>' in client.get("/").data
+    html = client.get("/?year=2024&quarter=0630").get_data(as_text=True)
+    assert "2024 Q2" in html
+    assert 'value="2024" selected' in html
+    assert 'value="0630" selected' in html
+    assert "No companies" in html
+
+
+def test_unavailable_quarter(stock_file):
+    """Check that a missing quarter doesn't display the default list."""
+    stock_file.write_text("[]")
+    html = app.test_client().get("/?year=2025&quarter=0930").data
+    assert b"2025 Q3" in html
+    assert b"No data source" in html
+
+
+def test_invalid_period(stock_file):
+    """Reject a quarter code outside the four supported dates."""
+    assert app.test_client().get("/?quarter=9999").status_code == 400
