@@ -53,3 +53,11 @@ Select a year and quarter and press Apply to display only that quarter's records
 - Keep the chosen direction when applying another period or reloading the resulting URL.
 - For equal gains, show newer announcements first in either direction. For example, two 9.60% entries dated April 12 and April 10 stay in that order even when they move above a 15.60% entry.
 - Reject unsupported sort values with HTTP 400.
+
+## FR-04 — View a company's quarterly details
+
+- Select a company name to open its record for the displayed quarter. Show its name, six-digit code, reporting period, announcement date and signed gap percentage.
+- For example, opening 卫星化学 in 2026 Q2 shows 002648, 2026-06-23 and +9.60%.
+- Back to Net Profit Gap Stocks restores the year, quarter and sort direction.
+- An absent company or missing quarterly file returns HTTP 404 on the detail page. Invalid filters return HTTP 400.
+- This step uses only quarterly JSON. Rich profiles, reports and notes remain future work.

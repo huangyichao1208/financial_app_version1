@@ -10,8 +10,8 @@ app.config["STOCK_FILE"] = Path(__file__).parent / "data/gapstocks/gapstock_2026
 QUARTERS = {"0331": "Q1", "0630": "Q2", "0930": "Q3", "1231": "Q4"}
 
 
-@app.get("/")
-def index():
+def selected_period():
+    """Validate the list filters shared by both pages."""
     default_file = app.config["STOCK_FILE"]
     # .stem returns the file name without its final extension.
     date = default_file.stem.removeprefix("gapstock_")
@@ -33,12 +33,24 @@ def index():
     if sort not in ("asc", "desc"):
         abort(400, "Invalid sort order.")
 
+    return year, quarter, sort, sorted(years, reverse=True)
+
+
+def load_stocks(year, quarter):
+    """Return the quarterly list, or None if the file is missing."""
+    default_file = app.config["STOCK_FILE"]
     path = default_file.parent / f"gapstock_{year}{quarter}.json"
     try:
-        stocks = json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        stocks = None
-    else:
+        return None
+
+
+@app.get("/")
+def index():
+    year, quarter, sort, years = selected_period()
+    stocks = load_stocks(year, quarter)
+    if stocks:
         # Python's stable sort keeps the newest date first when gains are equal.
         stocks.sort(key=lambda row: row["公告日期"], reverse=True)
         stocks.sort(key=lambda row: row["跳空涨幅"], reverse=(sort == "desc"))
@@ -46,13 +58,31 @@ def index():
     return render_template(
         "index.html",
         period=f"{year} {QUARTERS[quarter]}",
-        years=sorted(years, reverse=True),
+        years=years,
         quarters=QUARTERS,
         selected_year=year,
         selected_quarter=quarter,
         sort=sort,
         stocks=stocks,
     )
+
+
+@app.get("/company/<code>")
+def company(code):
+    year, quarter, sort, _ = selected_period()
+    stocks = load_stocks(year, quarter)
+    for stock in stocks or []:
+        if stock["股票代码"] == code:
+            return render_template(
+                "company.html",
+                stock=stock,
+                period=f"{year} {QUARTERS[quarter]}",
+                year=year,
+                quarter=quarter,
+                sort=sort,
+            )
+
+    abort(404, "Company not found in this reporting period.")
 
 
 if __name__ == "__main__":

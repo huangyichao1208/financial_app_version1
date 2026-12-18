@@ -142,3 +142,41 @@ button:hover
 { 
   background: #075c4c; 
 }
+
+a
+{
+  color: #075c4c;
+  text-underline-offset: .2em;
+}
+
+nav
+{
+  margin-bottom: 2rem;
+}
+
+.details
+{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  background: white;
+  border-top: .25rem solid #183648;
+  padding: 1.5rem;
+}
+
+.details div
+{
+  flex: 1 1 12rem;
+}
+
+dt
+{
+  color: #536979;
+}
+
+dd
+{
+  margin: .4rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}

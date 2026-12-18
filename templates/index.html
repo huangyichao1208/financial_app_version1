@@ -19,8 +19,6 @@
     <label>Year
       <select name="year">
         {% for year in years %}
-          <!-- <option value="{{ year }}">{{ year }}</option> -->
-          <!-- Without the if condition, the dropdown defaults to the first option. -->
           <option value="{{ year }}"{% if year == selected_year %} selected{% endif %}>{{ year }}</option>
         {% endfor %}
       </select>
@@ -47,7 +45,11 @@
     <tbody>
     {% for stock in stocks %}
       <tr>
-        <th scope="row" lang="zh">{{ stock["股票简称"] }}</th>
+        <th scope="row" lang="zh">
+          <a href="{{ url_for('company', code=stock['股票代码'], year=selected_year, quarter=selected_quarter, sort=sort) }}">
+            {{ stock["股票简称"] }}
+          </a>
+        </th>
         <td>{{ stock["股票代码"] }}</td>
         <td>{{ stock["公告日期"] }}</td>
         <td class="{{ 'negative' if stock['跳空涨幅'] < 0 else 'gain' }}">{{ '%+.2f%%'|format(stock["跳空涨幅"] * 100) }}</td>

@@ -158,10 +158,86 @@ parameters. Default values allow the application to display the
 configured reporting period instead of receiving None.
 ---
 
-## some codes comment
+## 7 some codes comment
 ```html
 <!-- <option value="{{ year }}">{{ year }}</option> -->
 <!-- Without the if condition, the dropdown defaults to the first option. -->
 <option value="{{ year }}"{% if year == selected_year %} selected{% endif %}>{{ year }}</option>
 ```
 
+```html
+<tbody>
+    {% for stock in stocks %}
+      <tr>
+        <th scope="row" lang="zh">
+          <a href="{{ url_for('company', code=stock['股票代码'], year=selected_year, quarter=selected_quarter, sort=sort) }}">
+            {{ stock["股票简称"] }}
+          </a>
+        </th>
+        <td>{{ stock["股票代码"] }}</td>
+
+<!-- - The `<a>` element creates a hyperlink. Clicking it normally
+  triggers an HTTP GET request to the URL specified by `href`.
+- `<tr>` defines a table row.
+- `<th>` defines a table header cell.
+- `<td>` defines a table data cell. -->
+```
+
+```html
+<label>Quarter
+      <select name="quarter">
+        {% for code, label in quarters.items() %}
+          <option value="{{ code }}"{% if code == selected_quarter %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+<!-- code:0331
+label:Q1
+The browser displays the text content of the <option> element but submits its value attribute. -->
+```
+⬇️
+```
+1. User clicks Apply Button, form submission
+2. Browser (as a client), constructs the URL: /?year=2026&quarter=0331
+3. Browser sends an HTTP GET Request, sending URL and Query Parameters to Flask Server
+4. Flask processes the request, creating a Request Object，and analyzing Query Parameters
+5. Flask matches the route: @app.get("/")
+6. Flask executes index()
+7. Python retrieves the parameters: 
+year = request.args.get("year")
+quarter = request.args.get("quarter")
+
+8. Python processes the data: stocks = load_stocks(year, quarter)
+9. Jinja2 generates new HTML: render_template("index.html", ...)
+10. Flask returns an HTTP Response
+11. Browser renders the new page
+```
+
+---
+
+## Jinja2 Template Rendering
+
+1. Before rendering (index.html):
+
+```html
+<a href="{{ url_for('company', code=stock['股票代码']) }}">
+    {{ stock["股票简称"] }}
+</a>
+```
+
+2. After rendering:
+
+```html
+<a href="/company/002648">甲</a>
+```
+
+- This conversion is handled internally by the Jinja2 engine.
+- `render_template()` returns the rendered HTML as a string.
+- `client.get("/").get_data(as_text=True)` retrieves the rendered HTML, not the original template.
+
+```py
+# below is the related pytest codes
+    query = "?year=2024&quarter=0630&sort=asc"
+    home = client.get("/" + query).get_data(as_text=True)
+    assert 'href="/company/002648?year=2024&amp;quarter=0630&amp;sort=asc"' in home
+```

@@ -9,3 +9,7 @@ A GET form sends year and quarter as query parameters so the view can be bookmar
 ## FR-03 — Sort direction
 
 The GET form submits sort with year and quarter. Flask validates asc or desc. Python sorts by newest announcement first, then by numeric gap gain. The second sort preserves the first sort's order for tied gains.
+
+## FR-04 — Company details
+
+GET /company/<code> keeps the code as text to preserve leading zeros. Both routes use selected_period() for filters and load_stocks() for JSON. Only the homepage sorts. Jinja's url_for builds links in both directions with the same filters.

@@ -10,3 +10,5 @@ with a quarter end of 0331, 0630, 0930 or 1231. Follow the supplied file's
 array format, with text stock codes, ISO dates and numeric fractional gains.
 
 Run `uv run pytest` for tests.
+
+Click a company name for quarterly details. The back link keeps your filters.
