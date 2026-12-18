@@ -46,3 +46,10 @@ Select a year and quarter and press Apply to display only that quarter's records
 - Offer years found in the supplied files plus the default year. Offer Q1 through Q4 for each year.
 - Selecting 2025 Q3 shows 23 companies with the current files. Reloading keeps that selection.
 - Selecting 2024 Q2 shows the missing-source message and no stale rows.
+
+## FR-03 — Sort by gap gain
+
+- Choose Highest first (default) or Lowest first and press Apply. Keep the year and quarter selected and show the direction in the column heading.
+- Keep the chosen direction when applying another period or reloading the resulting URL.
+- For equal gains, show newer announcements first in either direction. For example, two 9.60% entries dated April 12 and April 10 stay in that order even when they move above a 15.60% entry.
+- Reject unsupported sort values with HTTP 400.

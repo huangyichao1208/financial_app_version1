@@ -5,3 +5,7 @@ Flask handles GET / in app.py. Each request reads the configured local file, der
 ## FR-02 — Period selection
 
 A GET form sends year and quarter as query parameters so the view can be bookmarked. Flask checks the year against discovered years and the quarter against the four quarter-end codes before constructing the filename. STOCK_FILE still sets the default period and data directory.
+
+## FR-03 — Sort direction
+
+The GET form submits sort with year and quarter. Flask validates asc or desc. Python sorts by newest announcement first, then by numeric gap gain. The second sort preserves the first sort's order for tied gains.

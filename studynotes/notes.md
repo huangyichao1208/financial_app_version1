@@ -1,5 +1,5 @@
 # Related knowledge
-## python project management: virtual environments and dependency management
+## 1 python project management: virtual environments and dependency management
 1. Modern project management
 ```py
 # Initialize a Python project, generating pyproject.toml
@@ -31,7 +31,7 @@ uv run app.py
 rm requirements.txt
 ```
 ---
-## Git Initialization and Github Integration
+## 2 Git Initialization and Github Integration
 1. terminal command
 ```bash
 # type "history | grep git" to show the following commands
@@ -49,7 +49,7 @@ git push -u origin main
 ```
 ---
 
-## pathlib — Path Class
+## 3 pathlib — Path Class
 
 ```python
 from pathlib import Path
@@ -71,7 +71,7 @@ path = Path("data/gapstocks/gapstock_20260630.json")
 - `.parent`, `.name`, `.stem`, and `.suffix` work even if the file does not exist.
 
 ---
-## Git — Switching to a Historical Version
+## 4 Git — Switching to a Historical Version
 ```bash
 # 1. View commit history
 git log --oneline
@@ -90,7 +90,7 @@ git stash pop
 ```
 ---
 
-## HTML Elements — Stock List Page
+## 5 HTML Elements — Stock List Page
 
 | Element | Purpose |
 |---|---|
@@ -121,7 +121,7 @@ git stash pop
 
 ---
 
-## Flask — Query Parameters and Default Values
+## 6 Flask — Query Parameters and Default Values
 
 ```python
 date = "20260630"
@@ -156,3 +156,12 @@ Browser displays the updated webpage
 When the user first opens the webpage, the URL contains no query
 parameters. Default values allow the application to display the
 configured reporting period instead of receiving None.
+---
+
+## some codes comment
+```html
+<!-- <option value="{{ year }}">{{ year }}</option> -->
+<!-- Without the if condition, the dropdown defaults to the first option. -->
+<option value="{{ year }}"{% if year == selected_year %} selected{% endif %}>{{ year }}</option>
+```
+

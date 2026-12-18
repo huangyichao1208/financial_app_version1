@@ -1,14 +1,13 @@
 # Rebuild handoff
 
-**Current phase — FR-02 implemented.** The homepage supports year and quarter selection. Default remains 2026 Q2.
+**Current phase — FR-03 implemented locally.** Review the Gap gain dropdown and stable sorting with Roger before committing.
 
-**Next step — Walk through the GET form and request.args with Roger.** User-controlled sorting is a possible FR-03, pending discussion.
+**Next step — Try 2025 Q3 with Lowest first and compare with Highest first.** Company details are a possible FR-04, pending discussion.
 
 ## Current state
 
-- Run `uv run app.py` in financial_app_version1. All eight original JSON files are available locally.
-- Six pytest cases passed. Flask test client verified HTTP 200 and matching row counts for all eight periods. Browser appearance has not been checked.
-- FR-01 was reconstructed, tested and pushed to main as 2ceaa5d. FR-02 remains uncommitted. Preserve the existing study notes and test comments.
+- Run `uv run app.py` in financial_app_version1. FR-02 is committed as 8cf9862. FR-03 remains uncommitted.
+- Nine pytest cases passed. Flask client checks verified the stock order for all eight files in both directions. Browser appearance has not been checked.
 
 ## Milestones
 
@@ -18,3 +17,4 @@
 
 - 2026-12-17 — Converted homepage tests to pytest with tmp_path and monkeypatch. All three passed. Use `uv run pytest`.
 - 2026-12-17 — Added FR-02 period selection using a GET form and validated query parameters.
+- 2026-12-17 — Added FR-03 gap gain sorting with newest announcements first for ties.

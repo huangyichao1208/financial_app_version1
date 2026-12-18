@@ -19,6 +19,8 @@
     <label>Year
       <select name="year">
         {% for year in years %}
+          <!-- <option value="{{ year }}">{{ year }}</option> -->
+          <!-- Without the if condition, the dropdown defaults to the first option. -->
           <option value="{{ year }}"{% if year == selected_year %} selected{% endif %}>{{ year }}</option>
         {% endfor %}
       </select>
@@ -30,12 +32,18 @@
         {% endfor %}
       </select>
     </label>
+    <label>Gap gain
+      <select name="sort">
+        <option value="desc"{% if sort == "desc" %} selected{% endif %}>Highest first</option>
+        <option value="asc"{% if sort == "asc" %} selected{% endif %}>Lowest first</option>
+      </select>
+    </label>
     <button type="submit">Apply</button>
   </form>
   {% if stocks %}
-  <p>{{ stocks|length }} companies · Highest gap first</p>
+  <p>{{ stocks|length }} companies</p>
   <table>
-    <thead><tr><th>Company</th><th>Stock code</th><th>Announcement date</th><th>Gap gain ↓</th></tr></thead>
+    <thead><tr><th>Company</th><th>Stock code</th><th>Announcement date</th><th aria-sort="{{ 'descending' if sort == 'desc' else 'ascending' }}">Gap gain {{ '↓' if sort == 'desc' else '↑' }}</th></tr></thead>
     <tbody>
     {% for stock in stocks %}
       <tr>

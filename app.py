@@ -29,13 +29,19 @@ def index():
     if year not in years or quarter not in QUARTERS:
         abort(400, "Invalid reporting period.")
 
+    sort = request.args.get("sort", "desc")
+    if sort not in ("asc", "desc"):
+        abort(400, "Invalid sort order.")
+
     path = default_file.parent / f"gapstock_{year}{quarter}.json"
     try:
         stocks = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         stocks = None
     else:
-        stocks.sort(key=lambda row: (row["跳空涨幅"], row["公告日期"]), reverse=True)
+        # Python's stable sort keeps the newest date first when gains are equal.
+        stocks.sort(key=lambda row: row["公告日期"], reverse=True)
+        stocks.sort(key=lambda row: row["跳空涨幅"], reverse=(sort == "desc"))
 
     return render_template(
         "index.html",
@@ -44,6 +50,7 @@ def index():
         quarters=QUARTERS,
         selected_year=year,
         selected_quarter=quarter,
+        sort=sort,
         stocks=stocks,
     )
 
