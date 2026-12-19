@@ -13,3 +13,11 @@ The GET form submits sort with year and quarter. Flask validates asc or desc. Py
 ## FR-04 — Company details
 
 GET /company/<code> keeps the code as text to preserve leading zeros. Both routes use selected_period() for filters and load_stocks() for JSON. Only the homepage sorts. Jinja's url_for builds links in both directions with the same filters.
+
+## FR-05 — Watchlists
+
+Flask routes handle GET for display and POST followed by a redirect for changes. The watchlists module searches local quarterly files newest first. Manual entries need a six-digit code and name. There is no external lookup.
+
+SQLite creates watchlists.sqlite3 locally on first use. The categorized_stocks table uses (category, code) as its primary key and stores codes as text to preserve leading zeros. Parameterized queries keep data separate from SQL. Each operation closes its connection. Tests substitute a temporary database.
+
+Routes in app.py create a WatchlistRepository using the current DATABASE setting. The repository stores the path and owns SQLite connections, table creation and queries. It can run independently of Flask. Category definitions and JSON lookup remain in watchlists.py.

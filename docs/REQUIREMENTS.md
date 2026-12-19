@@ -61,3 +61,11 @@ Select a year and quarter and press Apply to display only that quarter's records
 - Back to Net Profit Gap Stocks restores the year, quarter and sort direction.
 - An absent company or missing quarterly file returns HTTP 404 on the detail page. Invalid filters return HTTP 400.
 - This step uses only quarterly JSON. Rich profiles, reports and notes remain future work.
+
+## FR-05 — Manage categorized watchlists
+
+- Open My watchlists from the homepage and switch between Information Gap, Resource Companies, National Champions and Recent IPOs.
+- Add a stock from company details or enter a six-digit code or exact company name from the quarterly files. For an unlisted company, supply both code and name.
+- Show one row per code in each category. Saving 002648 twice in resources leaves one row. The same code can also appear in information gap.
+- Persist memberships across restarts. Removing a membership affects only that category and leaves quarterly files unchanged.
+- Show an empty state for a new category and guidance when a lookup fails.

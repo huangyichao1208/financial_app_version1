@@ -12,3 +12,11 @@ array format, with text stock codes, ISO dates and numeric fractional gains.
 Run `uv run pytest` for tests.
 
 Click a company name for quarterly details. The back link keeps your filters.
+
+Open **My watchlists** to manage four categories. Add a company from its
+detail page or search by code or exact name in your quarterly files. Enter
+a six-digit code and name for companies outside those files. Remove deletes
+only the selected membership.
+
+Your personal lists live in `watchlists.sqlite3` in the project root. Git
+ignores this local file. Back it up separately with the app stopped.

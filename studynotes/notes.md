@@ -241,3 +241,85 @@ quarter = request.args.get("quarter")
     home = client.get("/" + query).get_data(as_text=True)
     assert 'href="/company/002648?year=2024&amp;quarter=0630&amp;sort=asc"' in home
 ```
+---
+
+## Initial directory structure
+
+```text
+financial_app_version1/
+├── .gitignore
+├── AGENTS.md
+├── README.md
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── REQUIREMENTS.md
+│   └── PROGRESS.md
+└── studynotes/
+    ├── README.md
+    ├── courseSummary_first_2_terms.md
+    └── notes.md
+```
+---
+
+## Flask: Port Already in Use
+
+Error: `Address already in use — Port 5000 is in use.`
+
+```bash
+# Identify the process listening on port 5000
+lsof -iTCP:5000 -sTCP:LISTEN
+
+# Stop the process if it is an old Flask server
+kill <PID>
+
+# Restart the application
+uv run app.py
+```
+---
+
+## Idea of introducing class in this project
+1. OOP improves encapsulation, separation of concerns, maintainability, reusability, and testability by grouping related data and behavior into objects.
+
+- For example, WatchlistRepository encapsulates database operations, allowing us to switch from SQLite to PostgreSQL with minimal changes to the rest of the application.
+
+### Recommended OOP Architecture for Financial App
+
+| Class | Responsibility | Design Pattern | Development Stage |
+|---|---|---|---|
+| `WatchlistRepository` | Manage database operations for categorized watchlists | Repository Pattern | FR-05 (Implemented) |
+| `Database` | Centralize database connections and initialization | Dependency Injection | FR-06 |
+| `NoteRepository` | Handle CRUD operations for research notes | Repository Pattern | FR-06 |
+| `CompanyRepository` | Store and retrieve company profiles, shareholders and financial reports | Repository Pattern | Future |
+| `StockRepository` | Manage quarterly stock data and database imports | Repository Pattern | Future |
+| `AKShareClient` | Encapsulate external financial data requests and error handling | API Client Pattern | Future |
+| `CompanyService` | Coordinate company data retrieval, processing and persistence | Service Layer Pattern | Future |
+| `NoteService` | Manage research note validation and business rules | Service Layer Pattern | When needed |
+| `MarketSentimentService` | Coordinate market turnover and break-rate calculations | Service Layer Pattern | Future |
+| `MarketRepository` | Store and retrieve historical market sentiment data | Repository Pattern | Future |
+
+### General Guidelines
+
+| Scenario | Recommended Approach |
+|---|---|
+| Database operations | Repository Class |
+| Database connection management | Database Class |
+| External API communication | Client Class |
+| Complex business logic | Service Class |
+| Simple data transformation | Function |
+| Simple mathematical calculation | Function |
+| HTTP request and response handling | Flask Route |
+| Structured data representation | Dataclass |
+
+### Related OOP Principles
+
+| Principle | Purpose |
+|---|---|
+| Encapsulation | Group related data and behavior into a single object |
+| Abstraction | Hide implementation details behind a simple interface |
+| Composition | Build complex objects by combining simpler objects |
+| Dependency Injection | Provide dependencies externally to reduce coupling |
+| Single Responsibility Principle (SRP) | Give each class one primary responsibility |
+| Separation of Concerns (SoC) | Separate presentation, business logic and data access |
+
+---
+

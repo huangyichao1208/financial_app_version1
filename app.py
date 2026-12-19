@@ -1,9 +1,13 @@
 import json
 from pathlib import Path
 
-from flask import Flask, abort, render_template, request
+from flask import Flask, abort, redirect, render_template, request, url_for
+
+import watchlists
+from watchlist_repository import WatchlistRepository
 
 app = Flask(__name__)
+app.config["DATABASE"] = Path(__file__).parent / "watchlists.sqlite3"
 app.config["STOCK_FILE"] = Path(__file__).parent / "data/gapstocks/gapstock_20260630.json"
 
 
@@ -76,6 +80,7 @@ def company(code):
             return render_template(
                 "company.html",
                 stock=stock,
+                categories=watchlists.CATEGORIES,
                 period=f"{year} {QUARTERS[quarter]}",
                 year=year,
                 quarter=quarter,
@@ -83,6 +88,49 @@ def company(code):
             )
 
     abort(404, "Company not found in this reporting period.")
+
+
+def get_watchlist_repository():
+    """Use the current database path, including temporary paths in tests."""
+    return WatchlistRepository(app.config["DATABASE"])
+
+
+@app.get("/watchlists/<category>")
+def watchlist(category):
+    if category not in watchlists.CATEGORIES:
+        abort(404)
+    return render_template(
+        "watchlist.html",
+        categories=watchlists.CATEGORIES,
+        category=category,
+        stocks=get_watchlist_repository().list_stocks(category),
+        missing=request.args.get("missing"),
+    )
+
+
+@app.post("/watchlists/add")
+def add_to_watchlist():
+    category = request.form.get("category")
+    if category not in watchlists.CATEGORIES:
+        abort(400, "Invalid watchlist.")
+
+    query = request.form.get("stock_query", "").strip()
+    manual_name = request.form.get("manual_name", "").strip()
+    match = watchlists.find_stock(query, manual_name)
+    if not match:
+        return redirect(url_for("watchlist", category=category, missing=query))
+
+    code, name = match
+    get_watchlist_repository().save_stock(category, code, name)
+    return redirect(url_for("watchlist", category=category))
+
+
+@app.post("/watchlists/<category>/<code>/remove")
+def remove_from_watchlist(category, code):
+    if category not in watchlists.CATEGORIES:
+        abort(404)
+    get_watchlist_repository().remove_stock(category, code)
+    return redirect(url_for("watchlist", category=category))
 
 
 if __name__ == "__main__":

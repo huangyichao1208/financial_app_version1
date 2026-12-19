@@ -30,6 +30,17 @@
       </dd>
     </div>
   </dl>
+  <form method="post" action="{{ url_for('add_to_watchlist') }}">
+    <input type="hidden" name="stock_query" value="{{ stock['股票代码'] }}">
+    <label>Watchlist
+      <select name="category">
+        {% for key, label in categories.items() %}
+          <option value="{{ key }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Add to watchlist</button>
+  </form>
 </main>
 </body>
 </html>
