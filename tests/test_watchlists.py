@@ -64,3 +64,35 @@ def test_invalid_watchlist_requests(client):
         "category": "national_champions", "stock_query": "abc", "manual_name": "Test",
     }, follow_redirects=True)
     assert "No companies" in response.text
+
+
+def test_home_navigation(client):
+    """Open the default watchlist and follow the link to quarterly stocks."""
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "<h1>Information Gap</h1>" in home.text
+    assert 'name="year"' not in home.text
+    assert 'href="/gap-stocks">Net Profit Gap Stocks' in home.text
+    stocks = client.get("/gap-stocks")
+    assert "<h1>Net Profit Gap Stocks</h1>" in stocks.text
+    assert 'action="/gap-stocks"' in stocks.text
+    assert "卫星化学" in stocks.text
+    assert 'href="/">← My Watchlists' in stocks.text
+
+
+def test_home_ignores_stock_filters(client):
+    """Keep the default watchlist visible even with quarterly filters."""
+    home = client.get("/?year=2026&quarter=0630&sort=asc")
+    assert home.status_code == 200
+    assert "<h1>Information Gap</h1>" in home.text
+
+
+def test_category_navigation(client):
+    """Each category keeps the same homepage navigation."""
+    home = client.get("/")
+    for category in ("info_gap", "resources", "national_champions", "recent_ipos"):
+        url = f"/watchlists/{category}"
+        assert f'href="{url}"' in home.text
+        page = client.get(url)
+        assert f'href="{url}" aria-current="page"' in page.text
+        assert 'href="/gap-stocks"' in page.text

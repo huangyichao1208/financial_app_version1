@@ -138,11 +138,11 @@ Browser submits form (method="get")
         ↓
 Browser constructs query string
         ↓
-HTTP GET /?year=2025&quarter=0630
+HTTP GET /gap-stocks?year=2025&quarter=0630&sort=desc
         ↓
 Flask creates Request Object
         ↓
-Flask calls index()
+Flask calls gap_stocks(), which calls selected_period()
         ↓
 request.args.get(key, default)
         ↓
@@ -153,7 +153,7 @@ render_template() generates HTML
 Browser displays the updated webpage
 ```
 - Why Default Values? \
-When the user first opens the webpage, the URL contains no query
+When the user first opens the gap stocks page, the URL contains no query
 parameters. Default values allow the application to display the
 configured reporting period instead of receiving None.
 ---
@@ -198,29 +198,30 @@ The browser displays the text content of the <option> element but submits its va
 ⬇️
 ```
 1. User clicks Apply Button, form submission
-2. Browser (as a client), constructs the URL: /?year=2026&quarter=0331
+2. Browser (as a client), constructs the URL: /gap-stocks?year=2026&quarter=0331&sort=desc
 3. Browser sends an HTTP GET Request, sending URL and Query Parameters to Flask Server
 4. Flask processes the request, creating a Request Object，and analyzing Query Parameters
-5. Flask matches the route: @app.get("/")
-6. Flask executes index()
-7. Python retrieves the parameters: 
-year = request.args.get("year")
-quarter = request.args.get("quarter")
+5. Flask matches the route: @app.get("/gap-stocks")
+6. Flask executes gap_stocks(), which calls selected_period()
+7. selected_period() reads the query parameters
+year = request.args.get("year", date[:4])
+quarter = request.args.get("quarter", date[4:])
+sort = request.args.get("sort", "desc")
 
 8. Python processes the data: stocks = load_stocks(year, quarter)
-9. Jinja2 generates new HTML: render_template("index.html", ...)
+9. Jinja2 generates new HTML: render_template("gap_stocks.html", ...)
 10. Flask returns an HTTP Response
 11. Browser renders the new page
 ```
 
 ---
 
-## Jinja2 Template Rendering
+## 8 Jinja2 Template Rendering
 
-1. Before rendering (index.html):
+1. Before rendering (gap_stocks.html):
 
 ```html
-<a href="{{ url_for('company', code=stock['股票代码']) }}">
+<a href="{{ url_for('company', code=stock['股票代码'], year=selected_year, quarter=selected_quarter, sort=sort) }}">
     {{ stock["股票简称"] }}
 </a>
 ```
@@ -228,22 +229,22 @@ quarter = request.args.get("quarter")
 2. After rendering:
 
 ```html
-<a href="/company/002648">甲</a>
+<a href="/company/002648?year=2024&amp;quarter=0630&amp;sort=asc">甲</a>
 ```
 
 - This conversion is handled internally by the Jinja2 engine.
 - `render_template()` returns the rendered HTML as a string.
-- `client.get("/").get_data(as_text=True)` retrieves the rendered HTML, not the original template.
+- `client.get("/gap-stocks").get_data(as_text=True)` retrieves the rendered HTML, not the original template.
 
 ```py
 # below is the related pytest codes
     query = "?year=2024&quarter=0630&sort=asc"
-    home = client.get("/" + query).get_data(as_text=True)
-    assert 'href="/company/002648?year=2024&amp;quarter=0630&amp;sort=asc"' in home
+    gap_page = client.get("/gap-stocks" + query).get_data(as_text=True)
+    assert 'href="/company/002648?year=2024&amp;quarter=0630&amp;sort=asc"' in gap_page
 ```
 ---
 
-## Initial directory structure
+## 9 Initial directory structure
 
 ```text
 financial_app_version1/
@@ -261,7 +262,7 @@ financial_app_version1/
 ```
 ---
 
-## Flask: Port Already in Use
+## 10 Flask: Port Already in Use
 
 Error: `Address already in use — Port 5000 is in use.`
 
@@ -277,7 +278,7 @@ uv run app.py
 ```
 ---
 
-## Idea of introducing class in this project
+## 11 Idea of introducing class in this project
 1. OOP improves encapsulation, separation of concerns, maintainability, reusability, and testability by grouping related data and behavior into objects.
 
 - For example, WatchlistRepository encapsulates database operations, allowing us to switch from SQLite to PostgreSQL with minimal changes to the rest of the application.

@@ -50,8 +50,28 @@ def load_stocks(year, quarter):
         return None
 
 
+def get_watchlist_repository():
+    """Use the current database path, including temporary paths in tests."""
+    return WatchlistRepository(app.config["DATABASE"])
+
+
 @app.get("/")
-def index():
+@app.get("/watchlists/<category>")
+def index(category="info_gap"):
+    """Display My Watchlists with Information Gap as the default category."""
+    if category not in watchlists.CATEGORIES:
+        abort(404)
+    return render_template(
+        "index.html",
+        categories=watchlists.CATEGORIES,
+        category=category,
+        stocks=get_watchlist_repository().list_stocks(category),
+        missing=request.args.get("missing"),
+    )
+
+
+@app.get("/gap-stocks")
+def gap_stocks():
     year, quarter, sort, years = selected_period()
     stocks = load_stocks(year, quarter)
     if stocks:
@@ -60,7 +80,7 @@ def index():
         stocks.sort(key=lambda row: row["跳空涨幅"], reverse=(sort == "desc"))
 
     return render_template(
-        "index.html",
+        "gap_stocks.html",
         period=f"{year} {QUARTERS[quarter]}",
         years=years,
         quarters=QUARTERS,
@@ -90,24 +110,6 @@ def company(code):
     abort(404, "Company not found in this reporting period.")
 
 
-def get_watchlist_repository():
-    """Use the current database path, including temporary paths in tests."""
-    return WatchlistRepository(app.config["DATABASE"])
-
-
-@app.get("/watchlists/<category>")
-def watchlist(category):
-    if category not in watchlists.CATEGORIES:
-        abort(404)
-    return render_template(
-        "watchlist.html",
-        categories=watchlists.CATEGORIES,
-        category=category,
-        stocks=get_watchlist_repository().list_stocks(category),
-        missing=request.args.get("missing"),
-    )
-
-
 @app.post("/watchlists/add")
 def add_to_watchlist():
     category = request.form.get("category")
@@ -118,11 +120,11 @@ def add_to_watchlist():
     manual_name = request.form.get("manual_name", "").strip()
     match = watchlists.find_stock(query, manual_name)
     if not match:
-        return redirect(url_for("watchlist", category=category, missing=query))
+        return redirect(url_for("index", category=category, missing=query))
 
     code, name = match
     get_watchlist_repository().save_stock(category, code, name)
-    return redirect(url_for("watchlist", category=category))
+    return redirect(url_for("index", category=category))
 
 
 @app.post("/watchlists/<category>/<code>/remove")
@@ -130,7 +132,7 @@ def remove_from_watchlist(category, code):
     if category not in watchlists.CATEGORIES:
         abort(404)
     get_watchlist_repository().remove_stock(category, code)
-    return redirect(url_for("watchlist", category=category))
+    return redirect(url_for("index", category=category))
 
 
 if __name__ == "__main__":

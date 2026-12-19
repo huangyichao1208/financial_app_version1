@@ -3,65 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ period }} · Net Profit Gap Stocks</title>
+  <title>{{ categories[category] }} · My Watchlists</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <main>
-  <header>
+  <header class="watchlist-header">
     <div>
-      <small>Quarterly research</small>
-      <h1>Net Profit Gap Stocks</h1>
+      <small>My Watchlists</small>
+      <h1>{{ categories[category] }}</h1>
     </div>
-    <div class="period">{{ period }}</div>
+    <a href="{{ url_for('gap_stocks') }}">Net Profit Gap Stocks →</a>
   </header>
-  <p><a href="{{ url_for('watchlist', category='info_gap') }}">My watchlists →</a></p>
-  <form method="get">
-    <label>Year
-      <select name="year">
-        {% for year in years %}
-          <option value="{{ year }}"{% if year == selected_year %} selected{% endif %}>{{ year }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>Quarter
-      <select name="quarter">
-        {% for code, label in quarters.items() %}
-          <option value="{{ code }}"{% if code == selected_quarter %} selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>Gap gain
-      <select name="sort">
-        <option value="desc"{% if sort == "desc" %} selected{% endif %}>Highest first</option>
-        <option value="asc"{% if sort == "asc" %} selected{% endif %}>Lowest first</option>
-      </select>
-    </label>
-    <button type="submit">Apply</button>
-  </form>
-  {% if stocks %}
-  <p>{{ stocks|length }} companies</p>
-  <table>
-    <thead><tr><th>Company</th><th>Stock code</th><th>Announcement date</th><th aria-sort="{{ 'descending' if sort == 'desc' else 'ascending' }}">Gap gain {{ '↓' if sort == 'desc' else '↑' }}</th></tr></thead>
-    <tbody>
-    {% for stock in stocks %}
-      <tr>
-        <th scope="row" lang="zh">
-          <a href="{{ url_for('company', code=stock['股票代码'], year=selected_year, quarter=selected_quarter, sort=sort) }}">
-            {{ stock["股票简称"] }}
-          </a>
-        </th>
-        <td>{{ stock["股票代码"] }}</td>
-        <td>{{ stock["公告日期"] }}</td>
-        <td class="{{ 'negative' if stock['跳空涨幅'] < 0 else 'gain' }}">{{ '%+.2f%%'|format(stock["跳空涨幅"] * 100) }}</td>
-      </tr>
+  <nav class="categories" aria-label="Watchlists">
+    {% for key, label in categories.items() %}
+      <a href="{{ url_for('index', category=key) }}"{% if key == category %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
-    </tbody>
-  </table>
-  {% elif stocks is none %}
-  <p>No data source available for this period.</p>
+  </nav>
+  <form method="post" action="{{ url_for('add_to_watchlist') }}">
+    <input type="hidden" name="category" value="{{ category }}">
+    <label>Stock code or exact name
+      <input name="stock_query" value="{{ missing or '' }}" placeholder="e.g. 002648" required>
+    </label>
+    <label>Name if unlisted
+      <input name="manual_name" placeholder="Optional">
+    </label>
+    <button type="submit">Add stock</button>
+  </form>
+  {% if missing is not none %}
+    <p role="alert">No match in quarterly files. Enter a six-digit code and company name.</p>
+  {% endif %}
+  {% if stocks %}
+    <table>
+      <thead><tr><th>Company</th><th>Stock code</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for stock in stocks %}
+        <tr>
+          <th scope="row" lang="zh">{{ stock.name }}</th>
+          <td>{{ stock.code }}</td>
+          <td>
+            <form class="remove" method="post" action="{{ url_for('remove_from_watchlist', category=category, code=stock.code) }}">
+              <button aria-label="Remove {{ stock.name }} from this watchlist">Remove</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
   {% else %}
-  <p>No companies in this period.</p>
+    <p>No companies in this watchlist yet.</p>
   {% endif %}
 </main>
 </body>

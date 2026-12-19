@@ -22,7 +22,7 @@ The first milestone covers a read-only view of the configured reporting quarter.
 
 ### Acceptance examples
 
-Given a 2026 Q2 list containing only the following three records, opening the homepage shows **2026 Q2** and these entries in this order.
+Given a 2026 Q2 list containing only the following three records, opening the gap stocks page shows **2026 Q2** and these entries in this order.
 
 | Company | Stock code | Announcement date | Gap gain |
 | --- | --- | --- | ---: |
@@ -42,7 +42,7 @@ These examples come from the original app's `data/gapstocks/gapstock_20260630.js
 
 Select a year and quarter and press Apply to display only that quarter's records. Keep the selection visible and preserve FR-01 ordering and formatting.
 
-- Opening / defaults to the configured file (currently 2026 Q2, 111 companies).
+- Opening `/gap-stocks` defaults to the configured file (currently 2026 Q2, 111 companies).
 - Offer years found in the supplied files plus the default year. Offer Q1 through Q4 for each year.
 - Selecting 2025 Q3 shows 23 companies with the current files. Reloading keeps that selection.
 - Selecting 2024 Q2 shows the missing-source message and no stale rows.
@@ -64,8 +64,12 @@ Select a year and quarter and press Apply to display only that quarter's records
 
 ## FR-05 — Manage categorized watchlists
 
-- Open My watchlists from the homepage and switch between Information Gap, Resource Companies, National Champions and Recent IPOs.
+- Open My Watchlists at `/` and switch between Information Gap, Resource Companies, National Champions and Recent IPOs.
 - Add a stock from company details or enter a six-digit code or exact company name from the quarterly files. For an unlisted company, supply both code and name.
 - Show one row per code in each category. Saving 002648 twice in resources leaves one row. The same code can also appear in information gap.
 - Persist memberships across restarts. Removing a membership affects only that category and leaves quarterly files unchanged.
 - Show an empty state for a new category and guidance when a lookup fails.
+
+## FR-06 — Watchlists homepage
+
+My Watchlists is now the homepage.

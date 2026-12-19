@@ -1,14 +1,13 @@
 # Rebuild handoff
 
-**Current phase — FR-05 implemented locally.** FR-04 is committed as 3a17d04. Watchlist changes remain uncommitted.
+**Current phase — FR-06 implemented locally.** FR-05 is committed as 088345b. FR-06 remains uncommitted.
 
-**Next step — Review FR-05 with Roger.** Trace add_to_watchlist() through get_watchlist_repository(), __init__ and save_stock(). Discuss research notes as a possible FR-06.
+**Next step — Review the homepage navigation with Roger.** Follow his next feature request.
 
 ## Current state
 
-- Run `uv run app.py` in financial_app_version1. Preserve Roger's multiline CSS.
-- Four categories use a new local watchlists.sqlite3. No original memberships were imported. Lookup covers quarterly JSON files plus manual entry. Watchlist rows currently display name, code and Remove.
-- All 17 tests passed after the repository refactor. Flask test client verified adding and removing 002648 across all four categories using real quarterly data and a temporary database. Browser layout remains unchecked.
+- Run `uv run app.py`. The homepage opens Information Gap. The upper-right link opens /gap-stocks.
+- All 20 tests passed. Flask client verified the homepage → gap stocks → company → filtered list → homepage flow with 2025 Q3 ascending. Browser layout has not been checked.
 
 ## Milestones
 
@@ -23,3 +22,5 @@
 - 2026-12-18 — Added FR-05 categorized watchlists with SQLite persistence and isolated tests.
 - 2026-12-18 — Changed watchlist labels and search placeholder to English. Company names and category IDs remain unchanged.
 - 2026-12-19 — Extracted WatchlistRepository without changing the schema or routes. Added a standalone update and persistence test.
+- 2026-12-19 — FR-06 moved watchlists to the homepage and removed the redirect for old quarterly URLs.
+- 2026-12-19 — Aligned index.html with My Watchlists and gap_stocks.html with quarterly research. Updated navigation, tests and study examples.

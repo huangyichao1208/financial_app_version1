@@ -1,6 +1,6 @@
-# FR-01 — Single-quarter homepage
+# FR-01 — Single-quarter list
 
-Flask handles GET / in app.py. Each request reads the configured local file, derives the reporting quarter from its filename and sorts the records in memory. Jinja renders a read-only HTML table. This keeps Roger's file as the sole data source and avoids a database or import step for one small list.
+Flask handles GET /gap-stocks in app.py. Each request reads the configured local file, derives the reporting quarter from its filename and sorts the records in memory. Jinja renders a read-only HTML table. This keeps Roger's file as the sole data source and avoids a database or import step for one small list.
 
 ## FR-02 — Period selection
 
@@ -12,7 +12,7 @@ The GET form submits sort with year and quarter. Flask validates asc or desc. Py
 
 ## FR-04 — Company details
 
-GET /company/<code> keeps the code as text to preserve leading zeros. Both routes use selected_period() for filters and load_stocks() for JSON. Only the homepage sorts. Jinja's url_for builds links in both directions with the same filters.
+GET /company/<code> keeps the code as text to preserve leading zeros. Both routes use selected_period() for filters and load_stocks() for JSON. Only the gap stocks page sorts. Jinja's url_for builds links in both directions with the same filters.
 
 ## FR-05 — Watchlists
 
@@ -21,3 +21,14 @@ Flask routes handle GET for display and POST followed by a redirect for changes.
 SQLite creates watchlists.sqlite3 locally on first use. The categorized_stocks table uses (category, code) as its primary key and stores codes as text to preserve leading zeros. Parameterized queries keep data separate from SQL. Each operation closes its connection. Tests substitute a temporary database.
 
 Routes in app.py create a WatchlistRepository using the current DATABASE setting. The repository stores the path and owns SQLite connections, table creation and queries. It can run independently of Flask. Category definitions and JSON lookup remain in watchlists.py.
+
+## FR-06 — Navigation
+
+| URL | Flask view | Template | Purpose |
+| --- | --- | --- | --- |
+| `/` | `index()` | `index.html` | My Watchlists, defaulting to Information Gap |
+| `/watchlists/<category>` | `index(category)` | `index.html` | Selected watchlist |
+| `/gap-stocks` | `gap_stocks()` | `gap_stocks.html` | Quarterly filters, sorting and stock list |
+| `/company/<code>` | `company(code)` | `company.html` | Company details for the selected quarter |
+
+Watchlist changes redirect to the selected category. Company details link back to the filtered gap stocks list.

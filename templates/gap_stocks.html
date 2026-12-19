@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ period }} · Net Profit Gap Stocks</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <small>Quarterly research</small>
+      <h1>Net Profit Gap Stocks</h1>
+    </div>
+    <div class="period">{{ period }}</div>
+  </header>
+  <p><a href="{{ url_for('index') }}">← My Watchlists</a></p>
+  <form method="get" action="{{ url_for('gap_stocks') }}">
+    <label>Year
+      <select name="year">
+        {% for year in years %}
+          <option value="{{ year }}"{% if year == selected_year %} selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Quarter
+      <select name="quarter">
+        {% for code, label in quarters.items() %}
+          <option value="{{ code }}"{% if code == selected_quarter %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Gap gain
+      <select name="sort">
+        <option value="desc"{% if sort == "desc" %} selected{% endif %}>Highest first</option>
+        <option value="asc"{% if sort == "asc" %} selected{% endif %}>Lowest first</option>
+      </select>
+    </label>
+    <button type="submit">Apply</button>
+  </form>
+  {% if stocks %}
+  <p>{{ stocks|length }} companies</p>
+  <table>
+    <thead><tr><th>Company</th><th>Stock code</th><th>Announcement date</th><th aria-sort="{{ 'descending' if sort == 'desc' else 'ascending' }}">Gap gain {{ '↓' if sort == 'desc' else '↑' }}</th></tr></thead>
+    <tbody>
+    {% for stock in stocks %}
+      <tr>
+        <th scope="row" lang="zh">
+          <a href="{{ url_for('company', code=stock['股票代码'], year=selected_year, quarter=selected_quarter, sort=sort) }}">
+            {{ stock["股票简称"] }}
+          </a>
+        </th>
+        <td>{{ stock["股票代码"] }}</td>
+        <td>{{ stock["公告日期"] }}</td>
+        <td class="{{ 'negative' if stock['跳空涨幅'] < 0 else 'gain' }}">{{ '%+.2f%%'|format(stock["跳空涨幅"] * 100) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% elif stocks is none %}
+  <p>No data source available for this period.</p>
+  {% else %}
+  <p>No companies in this period.</p>
+  {% endif %}
+</main>
+</body>
+</html>

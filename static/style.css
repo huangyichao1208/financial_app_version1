@@ -232,3 +232,15 @@ input
   background: #ac3744;
   color: white;
 }
+
+.watchlist-header
+{
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.watchlist-header a
+{
+  margin-left: auto;
+  font-weight: 600;
+}
