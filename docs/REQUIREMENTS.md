@@ -65,7 +65,7 @@ Select a year and quarter and press Apply to display only that quarter's records
 ## FR-05 — Manage categorized watchlists
 
 - Open My Watchlists at `/` and switch between Information Gap, Resource Companies, National Champions and Recent IPOs.
-- Add a stock from company details or enter a six-digit code or exact company name from the quarterly files. For an unlisted company, supply both code and name.
+- Add a stock from company details or enter a six-digit code or exact company name from the quarterly files.
 - Show one row per code in each category. Saving 002648 twice in resources leaves one row. The same code can also appear in information gap.
 - Persist memberships across restarts. Removing a membership affects only that category and leaves quarterly files unchanged.
 - Show an empty state for a new category and guidance when a lookup fails.
@@ -73,3 +73,9 @@ Select a year and quarter and press Apply to display only that quarter's records
 ## FR-06 — Watchlists homepage
 
 My Watchlists is now the homepage.
+
+## FR-07 — Watchlist lookup and company previews
+
+Show an inline AKShare notice when a stock is missing from the quarterly files. Keep existing rows visible. The link in the Information column opens six placeholder sections.
+
+Keep shared styles in base.css and page-specific styles in a separate CSS file for each template.

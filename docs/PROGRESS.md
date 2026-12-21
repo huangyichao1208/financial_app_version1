@@ -1,13 +1,13 @@
 # Rebuild handoff
 
-**Current phase — FR-06 implemented locally.** FR-05 is committed as 088345b. FR-06 remains uncommitted.
+**Current phase — FR-07 implemented locally on main.** FR-06 is committed as ce9ac91. FR-07 is uncommitted.
 
-**Next step — Review the homepage navigation with Roger.** Follow his next feature request.
+**Next step — Trace the Annual Reports link through watchlist_info(), CompanyService.get_section() and the Jinja template with Roger.**
 
 ## Current state
 
-- Run `uv run app.py`. The homepage opens Information Gap. The upper-right link opens /gap-stocks.
-- All 20 tests passed. Flask client verified the homepage → gap stocks → company → filtered list → homepage flow with 2025 Q3 ascending. Browser layout has not been checked.
+- No popup or manual entry. AKShare lookup is deferred. Info, Shareholders, Annual Reports, Research, Broker Interface and Notes are clickable placeholders.
+- All 23 tests passed, including a monkeypatch test for the service-to-template flow. The earlier popup version remains in the Work in progress stash. Avoid applying it over FR-07.
 
 ## Milestones
 
@@ -24,3 +24,6 @@
 - 2026-12-19 — Extracted WatchlistRepository without changing the schema or routes. Added a standalone update and persistence test.
 - 2026-12-19 — FR-06 moved watchlists to the homepage and removed the redirect for old quarterly URLs.
 - 2026-12-19 — Aligned index.html with My Watchlists and gap_stocks.html with quarterly research. Updated navigation, tests and study examples.
+- 2026-12-19 — FR-07 added inline feedback for unmatched stocks and watchlist company previews.
+- 2026-12-19 — Moved the six placeholder messages into CompanyService methods. External integrations remain deferred.
+- 2026-12-20 — FR-07 split CSS into base.css and four page stylesheets. All 23 tests passed. Flask checks verified stylesheet order and CSS responses on all four pages. Browser appearance has not been checked after the split.

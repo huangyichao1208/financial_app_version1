@@ -4,6 +4,7 @@ from pathlib import Path
 from flask import Flask, abort, redirect, render_template, request, url_for
 
 import watchlists
+from company_service import CompanyService
 from watchlist_repository import WatchlistRepository
 
 app = Flask(__name__)
@@ -12,6 +13,16 @@ app.config["STOCK_FILE"] = Path(__file__).parent / "data/gapstocks/gapstock_2026
 
 
 QUARTERS = {"0331": "Q1", "0630": "Q2", "0930": "Q3", "1231": "Q4"}
+
+
+COMPANY_SECTIONS = {
+    "info": "Info",
+    "shareholders": "Shareholders",
+    "annual_reports": "Annual Reports",
+    "research": "Research",
+    "broker": "Broker Interface",
+    "notes": "Notes",
+}
 
 
 def selected_period():
@@ -55,6 +66,7 @@ def get_watchlist_repository():
     return WatchlistRepository(app.config["DATABASE"])
 
 
+# Both routes call index() with either the default category or the category from the URL.
 @app.get("/")
 @app.get("/watchlists/<category>")
 def index(category="info_gap"):
@@ -109,7 +121,6 @@ def company(code):
 
     abort(404, "Company not found in this reporting period.")
 
-
 @app.post("/watchlists/add")
 def add_to_watchlist():
     category = request.form.get("category")
@@ -117,8 +128,11 @@ def add_to_watchlist():
         abort(400, "Invalid watchlist.")
 
     query = request.form.get("stock_query", "").strip()
-    manual_name = request.form.get("manual_name", "").strip()
-    match = watchlists.find_stock(query, manual_name)
+    match = watchlists.find_stock(query)
+    if not match:
+    # TODO: Search using AKShareClient.
+        pass
+
     if not match:
         return redirect(url_for("index", category=category, missing=query))
 
@@ -126,6 +140,30 @@ def add_to_watchlist():
     get_watchlist_repository().save_stock(category, code, name)
     return redirect(url_for("index", category=category))
 
+@app.get("/watchlists/<category>/<code>/info")
+def watchlist_info(category, code):
+    """Show a saved company independently of the quarterly stock lists."""
+    if category not in watchlists.CATEGORIES:
+        abort(404)
+    stock = get_watchlist_repository().get_stock(category, code)
+    if stock is None:
+        abort(404)
+
+    section = request.args.get("section", "info")
+    if section not in COMPANY_SECTIONS:
+        abort(404)
+
+    service = CompanyService()
+    message = service.get_section(section, code)
+    return render_template(
+        "watchlist_info.html",
+        message=message,
+        sections=COMPANY_SECTIONS,
+        section=section,
+        stock=stock,
+        category=category,
+        category_name=watchlists.CATEGORIES[category],
+    )
 
 @app.post("/watchlists/<category>/<code>/remove")
 def remove_from_watchlist(category, code):

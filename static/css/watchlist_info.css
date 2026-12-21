@@ -1,0 +1,14 @@
+/* Preview panels for the six company sections opened from a watchlist. */
+
+.preview
+{
+  background: white;
+  border-top: .25rem solid #08705b;
+  border-radius: .5rem;
+  padding: 1.5rem;
+}
+
+.preview h2
+{
+  margin: .5rem 0;
+}

@@ -1,0 +1,42 @@
+/* Watchlist homepage header and Remove buttons. */
+
+.remove
+{
+  margin: 0;
+  justify-content: end;
+}
+
+.remove button
+{
+  background: white;
+  color: #ac3744;
+  border-color: #ac3744;
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.remove button:hover
+{
+  background: #ac3744;
+  color: white;
+}
+
+.watchlist-header
+{
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.watchlist-header a
+{
+  margin-left: auto;
+  font-weight: 600;
+}
+
+@media (max-width: 420px)
+{
+  .remove button
+  {
+    padding: 0 .4rem;
+  }
+}

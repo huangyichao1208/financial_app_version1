@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ stock.name }} · Company details</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/watchlist_info.css') }}">
+</head>
+<body>
+<main>
+  <nav>
+    <a href="{{ url_for('index', category=category) }}">← Back to {{ category_name }}</a>
+  </nav>
+  <header>
+    <div>
+      <small>Company details</small>
+      <h1>{{ stock.name }}</h1>
+    </div>
+    <span class="period">{{ stock.code }}</span>
+  </header>
+
+  <nav class="categories" aria-label="Company sections">
+    {% for key, label in sections.items() %}
+      <a href="{{ url_for('watchlist_info', category=category, code=stock.code, section=key) }}"
+         {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <section class="preview">
+    <small>Coming soon</small>
+    <h2>{{ sections[section] }}</h2>
+    <p>{{ message }}</p>
+  </section>
+</main>
+</body>
+</html>

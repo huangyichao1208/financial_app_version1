@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ categories[category] }} · My Watchlists</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
 </head>
 <body>
 <main>
@@ -25,22 +26,25 @@
     <label>Stock code or exact name
       <input name="stock_query" value="{{ missing or '' }}" placeholder="e.g. 002648" required>
     </label>
-    <label>Name if unlisted
-      <input name="manual_name" placeholder="Optional">
-    </label>
     <button type="submit">Add stock</button>
   </form>
   {% if missing is not none %}
-    <p role="alert">No match in quarterly files. Enter a six-digit code and company name.</p>
+    <p role="status">No match in quarterly files. AKShare lookup is coming later.</p>
+  {% elif not stocks %}
+    <p>No companies in this watchlist yet.</p>
   {% endif %}
   {% if stocks %}
     <table>
-      <thead><tr><th>Company</th><th>Stock code</th><th>Action</th></tr></thead>
+      <thead><tr><th>Company</th><th>Stock code</th><th>Information</th><th>Action</th></tr></thead>
       <tbody>
       {% for stock in stocks %}
         <tr>
           <th scope="row" lang="zh">{{ stock.name }}</th>
           <td>{{ stock.code }}</td>
+          <td>
+            <a href="{{ url_for('watchlist_info', category=category, code=stock.code) }}"
+               aria-label="Information link for {{ stock.name }}">link</a>
+          </td>
           <td>
             <form class="remove" method="post" action="{{ url_for('remove_from_watchlist', category=category, code=stock.code) }}">
               <button aria-label="Remove {{ stock.name }} from this watchlist">Remove</button>
@@ -50,8 +54,6 @@
       {% endfor %}
       </tbody>
     </table>
-  {% else %}
-    <p>No companies in this watchlist yet.</p>
   {% endif %}
 </main>
 </body>

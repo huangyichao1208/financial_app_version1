@@ -1,0 +1,6 @@
+/* Bold percentages in the gap gain column of the quarterly stock list. */
+
+td.gain, td.negative
+{
+  font-weight: 700;
+}

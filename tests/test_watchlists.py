@@ -1,6 +1,7 @@
 import pytest
 
-from app import app
+from app import COMPANY_SECTIONS, app
+from company_service import CompanyService
 
 
 @pytest.fixture
@@ -42,17 +43,16 @@ def test_remove_from_one_category(client):
     assert client.get("/company/002648").status_code == 200
 
 
-def test_manual_stock(client):
-    """An unknown code needs a name before it can be saved."""
-    data = {"category": "recent_ipos", "stock_query": "000123"}
-    response = client.post("/watchlists/add", data=data, follow_redirects=True)
-    assert "No match" in response.text
-    assert "No companies" in response.text
-
-    data["manual_name"] = "示例公司"
-    response = client.post("/watchlists/add", data=data, follow_redirects=True)
-    assert "示例公司" in response.text
-    assert "<td>000123</td>" in response.text
+def test_missing_stock(client):
+    """Show only the inline AKShare notice when lookup fails on an empty list."""
+    page = client.post("/watchlists/add", data={
+        "category": "recent_ipos", "stock_query": "111111",
+    }, follow_redirects=True)
+    assert "AKShare lookup is coming later" in page.text
+    assert "No companies" not in page.text
+    assert "<dialog" not in page.text
+    assert "manual_name" not in page.text
+    assert "No companies" in client.get("/watchlists/recent_ipos").text
 
 
 def test_invalid_watchlist_requests(client):
@@ -63,7 +63,7 @@ def test_invalid_watchlist_requests(client):
     response = client.post("/watchlists/add", data={
         "category": "national_champions", "stock_query": "abc", "manual_name": "Test",
     }, follow_redirects=True)
-    assert "No companies" in response.text
+    assert "No match" in response.text
 
 
 def test_home_navigation(client):
@@ -96,3 +96,52 @@ def test_category_navigation(client):
         page = client.get(url)
         assert f'href="{url}" aria-current="page"' in page.text
         assert 'href="/gap-stocks"' in page.text
+
+
+def test_watchlist_info(client):
+    """A saved company links to all six previews and back to its own category."""
+    page = client.post("/watchlists/add", data={
+        "category": "resources", "stock_query": "002648",
+    }, follow_redirects=True)
+    url = "/watchlists/resources/002648/info"
+    assert "<th>Information</th>" in page.text
+    assert ">link</a>" in page.text
+    assert f'href="{url}"' in page.text
+    assert "AKShare" not in page.text
+    details = client.get(url)
+    assert "<h1>卫星化学</h1>" in details.text
+    assert "<h2>Info</h2>" in details.text
+    assert 'href="/watchlists/resources"' in details.text
+
+    for key, label in COMPANY_SECTIONS.items():
+        link = f"{url}?section={key}"
+        assert f'href="{link}"' in details.text
+        section = client.get(link)
+        assert section.status_code == 200
+        assert f"<h2>{label}</h2>" in section.text
+        assert "Coming soon" in section.text
+
+
+def test_missing_stock_keeps_existing_rows(client):
+    """A failed lookup keeps saved companies visible in their original category."""
+    client.post("/watchlists/add", data={"category": "resources", "stock_query": "002648"})
+    page = client.post("/watchlists/add", data={
+        "category": "resources", "stock_query": "111111", "manual_name": "Example",
+    }, follow_redirects=True)
+    assert "AKShare" in page.text
+    assert "<td>002648</td>" in page.text
+    assert "<td>111111</td>" not in page.text
+    assert client.get("/watchlists/info_gap/002648/info").status_code == 404
+    assert client.get("/watchlists/resources/002648/info?section=unknown").status_code == 404
+
+
+def test_company_service_message(client, monkeypatch):
+    """Check that the selected method receives the code and supplies the page text."""
+    def sample_reports(self, code):
+        return f"Annual filings for {code}"
+
+    monkeypatch.setattr(CompanyService, "get_annual_reports", sample_reports)
+    client.post("/watchlists/add", data={"category": "resources", "stock_query": "002648"})
+    url = "/watchlists/resources/002648/info"
+    assert "Annual filings for 002648" in client.get(url + "?section=annual_reports").text
+    assert "Industry, business activities" in client.get(url).text

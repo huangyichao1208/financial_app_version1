@@ -15,9 +15,14 @@ Run `uv run pytest` for tests.
 Click a company name for quarterly details. The back link keeps your filters.
 
 Open **My Watchlists** to manage four categories. Add a company from its
-detail page or search by code or exact name in your quarterly files. Enter
-a six-digit code and name for companies outside those files. Remove deletes
+detail page or search by code or exact name in your quarterly files. If no match
+is found, an inline message explains that AKShare lookup is planned. Remove deletes
 only the selected membership.
 
 Your personal lists live in `watchlists.sqlite3` in the project root. Git
 ignores this local file. Back it up separately with the app stopped.
+
+Click **link** in the **Information** column to preview six company sections.
+
+Edit shared styles in `static/css/base.css`. Each template also loads its
+own stylesheet, for example `templates/index.html` loads `static/css/index.css`.

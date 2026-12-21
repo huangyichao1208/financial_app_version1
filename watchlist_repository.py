@@ -3,7 +3,10 @@ from contextlib import closing
 
 
 class WatchlistRepository:
-    """Store watchlist memberships in a local SQLite database."""
+    """
+    Store watchlist memberships in a local SQLite database.
+    Display CRUD philosophy.
+    """
 
     def __init__(self, database_path):
         """Store the database path for future watchlist operations."""
@@ -30,6 +33,14 @@ class WatchlistRepository:
                 "SELECT code, name FROM categorized_stocks WHERE category = ? ORDER BY code",
                 (category,),
             ).fetchall()
+
+    def get_stock(self, category, code):
+        """Find one saved company in the selected watchlist."""
+        with closing(self._connect()) as db:
+            return db.execute(
+                "SELECT code, name FROM categorized_stocks WHERE category = ? AND code = ?",
+                (category, code),
+            ).fetchone()
 
     def save_stock(self, category, code, name):
         """Add a stock to the selected watchlist or update its name if already listed."""

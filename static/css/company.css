@@ -1,0 +1,28 @@
+/* Quarterly company details showing the announcement date and gap gain. */
+
+.details
+{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  background: white;
+  border-top: .25rem solid #183648;
+  padding: 1.5rem;
+}
+
+.details div
+{
+  flex: 1 1 12rem;
+}
+
+dt
+{
+  color: #536979;
+}
+
+dd
+{
+  margin: .4rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}

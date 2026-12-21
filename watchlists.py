@@ -10,7 +10,7 @@ CATEGORIES = {
 }
 
 
-def find_stock(query, manual_name):
+def find_stock(query):
     """Match a six-digit code or exact company name, newest records first."""
     folder = current_app.config["STOCK_FILE"].parent
     for path in sorted(folder.glob("gapstock_????????.json"), reverse=True):
@@ -20,6 +20,5 @@ def find_stock(query, manual_name):
             if query in (code, name):
                 return code, name
 
-    if len(query) == 6 and query.isascii() and query.isdigit() and manual_name:
-        return query, manual_name
+    # TODO: Look up unmatched stocks with AKShare.
     return None
