@@ -26,17 +26,25 @@
          {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
-  {% if section == "info" %}
-    <section class="company-info">
-      <header>
-        <h2>Company Info</h2>
-        <form method="post" action="{{ url_for('refresh_company_info', category=category, code=stock.code) }}">
-          {% if content.fetched_at %}
+  <section class="{{ 'company-info' if section == 'info' else 'preview' }}">
+    {% if section != "info" %}
+      <small>Coming soon</small>
+    {% endif %}
+    <header>
+      <h2>{{ "Company Info" if section == "info" else sections[section] }}</h2>
+      {% if section != "notes" %}
+        <form method="post" action="{{ url_for('refresh_company_section', category=category, code=stock.code, section=section) }}">
+          {% if section == "info" and content.fetched_at %}
             <time datetime="{{ content.fetched_at }}">Last updated {{ content.fetched_at | replace('T', ' ') }}</time>
           {% endif %}
           <button type="submit">Refresh</button>
         </form>
-      </header>
+      {% endif %}
+    </header>
+    {% if refresh == "unavailable" %}
+      <p role="status">Refresh is not available yet for {{ sections[section] }}.</p>
+    {% endif %}
+    {% if section == "info" %}
       {% if not content.fetched_at %}
         <p role="status">Company data is unavailable. Click Refresh to try again.</p>
       {% elif refresh == "failed" %}
@@ -52,14 +60,10 @@
           </div>
         {% endfor %}
       </dl>
-    </section>
-  {% else %}
-    <section class="preview">
-      <small>Coming soon</small>
-      <h2>{{ sections[section] }}</h2>
+    {% else %}
       <p>{{ content }}</p>
-    </section>
-  {% endif %}
+    {% endif %}
+  </section>
 </main>
 </body>
 </html>

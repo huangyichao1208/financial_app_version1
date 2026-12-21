@@ -101,3 +101,13 @@ Create `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` 
 - Move quarterly JSON reads out of `app.py`. Company details use the selected quarter. Watchlist lookup searches newest first.
 - **Add stock** now checks CNInfo and then THS when a six-digit code is missing from local JSON. Exact name searches stay local. A confirmed THS match without a name displays “Name unavailable”.
 - **Info** now shows Main Business, Product Names and Business Scope from THS, plus Registered Address and Office Address from CNInfo. Show “Unavailable” for missing fields. The other five sections remain previews.
+
+## FR-10 — Shared section refresh
+
+### Added
+
+- Show Refresh on Shareholders, Annual Reports, Research and Broker Interface. Until their data sources are ready, show a message on the selected section without fetching or changing company data.
+
+### Changed
+
+- Use one Refresh action for all data sections. Return to the same category, stock and section. Keep the existing Info cache and failure handling. Exclude user-written Notes.

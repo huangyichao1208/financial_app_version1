@@ -1,13 +1,14 @@
 # Rebuild handoff
 
-**Current phase — FR-09 implemented locally.** FR-08 is committed as 2cbe55b. FR-09 remains uncommitted.
+**Current phase — FR-10 implemented locally and uncommitted.** FR-09 is committed as c6418b0.
 
-**Next step — Review how GapStockRepository serves quarterly pages and how StockFinder uses it before AKShare.**
+**Next step — Check the shared Refresh button in the browser on Info and Annual Reports and verify that Notes has no button.**
 
 ## Current state
 
 - AKShare 1.20.82 is installed and locked. External matching accepts six-digit codes only. Info caches five fields by stock code with manual Refresh, while the other sections remain previews.
-- 38 offline tests passed with two py_mini_racer deprecation warnings. Live Flask checks on a temporary database added 600030 and 000066 and verified five populated fields for each. Browser appearance remains unchecked.
+- FR-10 uses one section refresh route. Only Info fetches data. Four previews show an unavailable message and Notes has no refresh action.
+- 43 offline tests passed with two py_mini_racer deprecation warnings. FR-09 live Flask checks on a temporary database added 600030 and 000066 and verified five populated fields for each. Browser appearance remains unchecked.
 - An earlier Work in progress stash contains the old popup version. Leave it untouched.
 
 ## Milestones
@@ -34,3 +35,5 @@
 - 2026-12-20 — FR-09 added CompanyProfileRepository and manual Refresh. Temporary SQLite test for 600030 measured 3749 ms on first load and 1 ms on cached GET with both network methods blocked.
 - 2026-12-20 — FR-09 documentation now maps class and function relationships in a table and groups requirements into Added and Changed lists. Follow this format for future features.
 - 2026-12-20 — FR-09 introduced GapStockRepository and renamed the finder and profile repository to StockFinder and CompanyProfileRepository. Verified all eight quarterly files, 400 records and both sort directions for each list.
+
+- 2026-12-20 — Implemented FR-10 shared section refresh with category and section preserved after redirect.

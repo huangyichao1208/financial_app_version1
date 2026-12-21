@@ -236,3 +236,30 @@ def test_failed_first_load_retries_only_once_per_request(client, monkeypatch):
     assert "Recovered" in client.get(url).text
     assert "Recovered" in client.get(url).text
     assert business.call_count == 3
+
+
+@pytest.mark.parametrize("section", ["shareholders", "annual_reports", "research", "broker"])
+def test_refresh_preview(client, monkeypatch, section):
+    """Stay on the selected preview without fetching company info."""
+    refresh_info = Mock()
+    monkeypatch.setattr(CompanyService, "refresh_company_info", refresh_info)
+    client.post("/watchlists/add", data={"category": "resources", "stock_query": "002648"})
+    base = "/watchlists/resources/002648"
+    action = f"{base}/{section}/refresh"
+    page = client.get(f"{base}/info?section={section}")
+    assert f'action="{action}"' in page.text
+
+    result = client.post(action, follow_redirects=True)
+    assert result.request.path == f"{base}/info"
+    assert result.request.args["section"] == section
+    assert f"Refresh is not available yet for {COMPANY_SECTIONS[section]}" in result.text
+    refresh_info.assert_not_called()
+
+
+def test_refresh_excludes_notes_and_unknown_sections(client):
+    """Keep user notes and unknown sections out of the refresh flow."""
+    client.post("/watchlists/add", data={"category": "resources", "stock_query": "002648"})
+    base = "/watchlists/resources/002648"
+    assert "/refresh" not in client.get(f"{base}/info?section=notes").text
+    assert client.post(f"{base}/notes/refresh").status_code == 404
+    assert client.post(f"{base}/unknown/refresh").status_code == 404

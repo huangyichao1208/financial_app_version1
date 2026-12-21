@@ -85,3 +85,14 @@ FR-08 moved `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` into `constants.py`.
 | Fetch data | `akshare_client.py` | `AKShareClient.get_profile()` | `ak.stock_profile_cninfo()` | Read the A-share code, company name, 注册地址 and 办公地址 from CNInfo. |
 | Validate data | `akshare_client.py` | `AKShareClient._first_record()` | Pandas DataFrame | Replace missing values, read the first record and reject a mismatched stock code. |
 | Store profiles | `company_profile_repository.py` | `CompanyProfileRepository._connect()`, `get_info()`, `save_info()` | `watchlists.sqlite3` → `company_info` | Share one profile per stock code across categories. SQL `COALESCE` preserves old values for missing fields. Removing a watchlist entry leaves the profile intact. |
+
+## FR-10 — Shared section refresh
+
+One POST route replaces the Info-only handler from FR-09 so new data sources can reuse the form and navigation.
+
+| Flow | File | Function or method | Relationship | Responsibility |
+|---|---|---|---|---|
+| Submit | `templates/watchlist_info.html` | `url_for('refresh_company_section', ...)` | Shared form → Flask | POST to `/watchlists/<category>/<code>/<section>/refresh` for every section except Notes. |
+| Validate | `app.py` | `refresh_company_section()` | Flask → `CompanyService` | Check watchlist membership and reject Notes or unknown sections with 404. |
+| Refresh | `company_service.py` | `CompanyService.refresh_section()` | Calls `refresh_company_info()` for Info | Return updated or failed for Info. Return unavailable for previews without calling AKShare or writing to SQLite. |
+| Return | `app.py` | `watchlist_info()` | Flask → template | Keep the category and code in the existing GET path and pass section and refresh status in the query string. |

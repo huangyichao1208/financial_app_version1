@@ -41,6 +41,14 @@ class CompanyService:
             "partial": info.get("partial"),
         }
 
+    def refresh_section(self, section, code):
+        """Refresh only the selected section and report its status."""
+        if section == "info":
+            return "updated" if self.refresh_company_info(code) else "failed"
+
+        # Other data sources are still previews.
+        return "unavailable"
+
     def refresh_company_info(self, code):
         """Fetch both sources and keep the old profile if neither returns data."""
         business = self.client.get_business(code) or {}

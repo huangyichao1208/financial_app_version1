@@ -128,13 +128,17 @@ def add_to_watchlist():
     get_watchlist_repository().save_stock(category, code, name)
     return redirect(url_for("index", category=category))
 
-@app.post("/watchlists/<category>/<code>/info/refresh")
-def refresh_company_info(category, code):
-    """Refresh the saved company and redirect to its Info page."""
+
+@app.post("/watchlists/<category>/<code>/<section>/refresh")
+def refresh_company_section(category, code, section):
+    """Refresh the selected section and return to the same company and category."""
     get_saved_stock(category, code)
-    updated = get_company_service().refresh_company_info(code)
+    if section not in COMPANY_SECTIONS or section == "notes":
+        abort(404)
+
+    status = get_company_service().refresh_section(section, code)
     return redirect(url_for("watchlist_info", category=category, code=code,
-                            refresh="updated" if updated else "failed"))
+                            section=section, refresh=status))
 
 
 @app.get("/watchlists/<category>/<code>/info")

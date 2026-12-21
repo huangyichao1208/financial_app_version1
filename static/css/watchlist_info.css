@@ -21,7 +21,7 @@
   border-radius: .8rem;
 }
 
-.company-info header
+.company-info header, .preview header
 {
   flex-wrap: wrap;
   gap: .5rem;
@@ -58,7 +58,7 @@
   overflow-wrap: anywhere;
 }
 
-.company-info form
+.company-info form, .preview form
 {
   margin: 0 0 0 auto;
   align-items: center;
