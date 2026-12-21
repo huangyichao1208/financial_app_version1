@@ -1,7 +1,9 @@
 import pytest
 
-from app import COMPANY_SECTIONS, app
+from akshare_client import AKShareClient
+from app import app
 from company_service import CompanyService
+from constants import COMPANY_SECTIONS
 
 
 @pytest.fixture
@@ -145,3 +147,17 @@ def test_company_service_message(client, monkeypatch):
     url = "/watchlists/resources/002648/info"
     assert "Annual filings for 002648" in client.get(url + "?section=annual_reports").text
     assert "Industry, business activities" in client.get(url).text
+
+
+def test_add_external_match(client, monkeypatch):
+    """Save a client result through the same form as a local match."""
+    def fake_lookup(self, query):
+        return query, "Example"
+
+    monkeypatch.setattr(AKShareClient, "find_stock", fake_lookup)
+    page = client.post("/watchlists/add", data={
+        "category": "resources", "stock_query": "000123",
+    }, follow_redirects=True)
+    assert "<td>000123</td>" in page.text
+    assert "Example" in page.text
+    assert "No match" not in page.text

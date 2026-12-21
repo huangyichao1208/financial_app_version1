@@ -16,11 +16,11 @@ GET /company/<code> keeps the code as text to preserve leading zeros. Both route
 
 ## FR-05 — Watchlists
 
-Flask routes handle GET for display and POST followed by a redirect for changes. The watchlists module searches local quarterly files newest first. There is no external lookup.
+Flask routes handle GET for display and POST followed by a redirect for changes. StockMatch searches local quarterly files newest first.
 
 SQLite creates watchlists.sqlite3 locally on first use. The categorized_stocks table uses (category, code) as its primary key and stores codes as text to preserve leading zeros. Parameterized queries keep data separate from SQL. Each operation closes its connection. Tests substitute a temporary database.
 
-Routes in app.py create a WatchlistRepository using the current DATABASE setting. The repository stores the path and owns SQLite connections, table creation and queries. It can run independently of Flask. Category definitions and JSON lookup remain in watchlists.py.
+Routes in app.py create a WatchlistRepository using the current DATABASE setting. The repository stores the path and owns SQLite connections, table creation and queries. It can run independently of Flask.
 
 ## FR-06 — Navigation
 
@@ -35,7 +35,7 @@ Watchlist changes redirect to the selected category. Company details link back t
 
 ## FR-07 — Watchlist lookup and company previews
 
-A failed local lookup redirects to the current category with the missing query. The template displays a single inline message. There is no manual entry or external request.
+A failed lookup redirects to the current category with the missing query. The template displays a single inline message. There is no manual entry or external request.
 
 GET /watchlists/<category>/<code>/info uses WatchlistRepository.get_stock() to read a saved company. The section query parameter selects the placeholder in watchlist_info.html.
 
@@ -51,3 +51,11 @@ Each template loads `static/css/base.css` first, then the stylesheet matching it
 | gap_stocks.css | Gap gain column emphasis |
 | company.css | Quarterly company details |
 | watchlist_info.css | Company section previews |
+
+## FR-08 — StockMatch and AKShareClient
+
+The add route imports AKShareClient and injects an instance and the configured JSON folder into StockMatch. The matcher returns a (code, name) pair on success. On a local miss it calls the client once. Its find_stock method currently uses pass, so it returns None without network access. The route handles the result and WatchlistRepository saves matches. CompanyService continues to handle detail sections only.
+
+### Shared constants
+
+FR-08 moved `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` into `constants.py`. The Flask routes import all three dictionaries, and the watchlist tests import `COMPANY_SECTIONS` directly. Database and stock file paths remain in `app.config`.

@@ -1,13 +1,13 @@
 # Rebuild handoff
 
-**Current phase — FR-07 implemented locally on main.** FR-06 is committed as ce9ac91. FR-07 is uncommitted.
+**Current phase — FR-08 implemented locally.** FR-07 was committed as 355c5ba. FR-08 is uncommitted.
 
-**Next step — Trace the Annual Reports link through watchlist_info(), CompanyService.get_section() and the Jinja template with Roger.**
+**Next step — Review how add_to_watchlist() injects the client into StockMatch and how tests replace it.**
 
 ## Current state
 
-- No popup or manual entry. AKShare lookup is deferred. Info, Shareholders, Annual Reports, Research, Broker Interface and Notes are clickable placeholders.
-- All 23 tests passed, including a monkeypatch test for the service-to-template flow. The earlier popup version remains in the Work in progress stash. Avoid applying it over FR-07.
+- Local JSON matching works. AKShareClient.find_stock() is a placeholder. No AKShare installation or live requests.
+- All 26 tests passed, including local priority, fallback and saving an injected result. Leave the earlier Work in progress stash untouched.
 
 ## Milestones
 
@@ -27,3 +27,4 @@
 - 2026-12-19 — FR-07 added inline feedback for unmatched stocks and watchlist company previews.
 - 2026-12-19 — Moved the six placeholder messages into CompanyService methods. External integrations remain deferred.
 - 2026-12-20 — FR-07 split CSS into base.css and four page stylesheets. All 23 tests passed. Flask checks verified stylesheet order and CSS responses on all four pages. Browser appearance has not been checked after the split.
+- 2026-12-20 — FR-08 replaced watchlists.py with StockMatch, grouped quarter, watchlist and company section labels in constants.py and added the AKShareClient stub.

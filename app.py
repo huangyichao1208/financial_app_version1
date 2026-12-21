@@ -3,26 +3,15 @@ from pathlib import Path
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 
-import watchlists
+from akshare_client import AKShareClient
 from company_service import CompanyService
+from constants import CATEGORIES, COMPANY_SECTIONS, QUARTERS
+from stock_match import StockMatch
 from watchlist_repository import WatchlistRepository
 
 app = Flask(__name__)
 app.config["DATABASE"] = Path(__file__).parent / "watchlists.sqlite3"
 app.config["STOCK_FILE"] = Path(__file__).parent / "data/gapstocks/gapstock_20260630.json"
-
-
-QUARTERS = {"0331": "Q1", "0630": "Q2", "0930": "Q3", "1231": "Q4"}
-
-
-COMPANY_SECTIONS = {
-    "info": "Info",
-    "shareholders": "Shareholders",
-    "annual_reports": "Annual Reports",
-    "research": "Research",
-    "broker": "Broker Interface",
-    "notes": "Notes",
-}
 
 
 def selected_period():
@@ -71,11 +60,11 @@ def get_watchlist_repository():
 @app.get("/watchlists/<category>")
 def index(category="info_gap"):
     """Display My Watchlists with Information Gap as the default category."""
-    if category not in watchlists.CATEGORIES:
+    if category not in CATEGORIES:
         abort(404)
     return render_template(
         "index.html",
-        categories=watchlists.CATEGORIES,
+        categories=CATEGORIES,
         category=category,
         stocks=get_watchlist_repository().list_stocks(category),
         missing=request.args.get("missing"),
@@ -112,7 +101,7 @@ def company(code):
             return render_template(
                 "company.html",
                 stock=stock,
-                categories=watchlists.CATEGORIES,
+                categories=CATEGORIES,
                 period=f"{year} {QUARTERS[quarter]}",
                 year=year,
                 quarter=quarter,
@@ -124,14 +113,13 @@ def company(code):
 @app.post("/watchlists/add")
 def add_to_watchlist():
     category = request.form.get("category")
-    if category not in watchlists.CATEGORIES:
+    if category not in CATEGORIES:
         abort(400, "Invalid watchlist.")
 
     query = request.form.get("stock_query", "").strip()
-    match = watchlists.find_stock(query)
-    if not match:
-    # TODO: Search using AKShareClient.
-        pass
+    client = AKShareClient()
+    matcher = StockMatch(app.config["STOCK_FILE"].parent, client)
+    match = matcher.find_stock(query)
 
     if not match:
         return redirect(url_for("index", category=category, missing=query))
@@ -143,7 +131,7 @@ def add_to_watchlist():
 @app.get("/watchlists/<category>/<code>/info")
 def watchlist_info(category, code):
     """Show a saved company independently of the quarterly stock lists."""
-    if category not in watchlists.CATEGORIES:
+    if category not in CATEGORIES:
         abort(404)
     stock = get_watchlist_repository().get_stock(category, code)
     if stock is None:
@@ -162,12 +150,12 @@ def watchlist_info(category, code):
         section=section,
         stock=stock,
         category=category,
-        category_name=watchlists.CATEGORIES[category],
+        category_name=CATEGORIES[category],
     )
 
 @app.post("/watchlists/<category>/<code>/remove")
 def remove_from_watchlist(category, code):
-    if category not in watchlists.CATEGORIES:
+    if category not in CATEGORIES:
         abort(404)
     get_watchlist_repository().remove_stock(category, code)
     return redirect(url_for("index", category=category))

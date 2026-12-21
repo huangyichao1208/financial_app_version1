@@ -79,3 +79,9 @@ My Watchlists is now the homepage.
 Show an inline AKShare notice when a stock is missing from the quarterly files. Keep existing rows visible. The link in the Information column opens six placeholder sections.
 
 Keep shared styles in base.css and page-specific styles in a separate CSS file for each template.
+
+## FR-08 — Stock lookup order and shared constants
+
+Search quarterly JSON files first. Only unmatched queries reach the AKShare client placeholder. Keep the inline notice when neither source finds a stock.
+
+Create `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` in one place.
