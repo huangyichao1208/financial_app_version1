@@ -2,7 +2,10 @@
 name = "financial-app-version1"
 version = "0.1.0"
 requires-python = ">=3.14"
-dependencies = ["flask>=3,<4"]
+dependencies = [
+    "akshare>=1.16,<2",
+    "flask>=3,<4",
+]
 
 [dependency-groups]
 dev = [

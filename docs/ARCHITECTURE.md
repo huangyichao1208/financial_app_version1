@@ -12,11 +12,11 @@ The GET form submits sort with year and quarter. Flask validates asc or desc. Py
 
 ## FR-04 — Company details
 
-GET /company/<code> keeps the code as text to preserve leading zeros. Both routes use selected_period() for filters and load_stocks() for JSON. Only the gap stocks page sorts. Jinja's url_for builds links in both directions with the same filters.
+GET /company/<code> keeps the code as text to preserve leading zeros. Both routes use selected_period() for filters and GapStockRepository for quarterly data. Only the gap stocks page sorts. Jinja's url_for builds links in both directions with the same filters.
 
 ## FR-05 — Watchlists
 
-Flask routes handle GET for display and POST followed by a redirect for changes. StockMatch searches local quarterly files newest first.
+Flask routes handle GET for display and POST followed by a redirect for changes. StockFinder asks GapStockRepository to search quarterly files newest first.
 
 SQLite creates watchlists.sqlite3 locally on first use. The categorized_stocks table uses (category, code) as its primary key and stores codes as text to preserve leading zeros. Parameterized queries keep data separate from SQL. Each operation closes its connection. Tests substitute a temporary database.
 
@@ -35,11 +35,11 @@ Watchlist changes redirect to the selected category. Company details link back t
 
 ## FR-07 — Watchlist lookup and company previews
 
-A failed lookup redirects to the current category with the missing query. The template displays a single inline message. There is no manual entry or external request.
+A failed lookup redirects to the current category with the missing query. The template displays a single inline message. There is no manual entry.
 
-GET /watchlists/<category>/<code>/info uses WatchlistRepository.get_stock() to read a saved company. The section query parameter selects the placeholder in watchlist_info.html.
+GET /watchlists/<category>/<code>/info uses WatchlistRepository.get_stock() to read a saved company. The section query parameter selects the section in watchlist_info.html.
 
-CompanyService in company_service.py provides one method per section. The route validates the section and passes it with the stock code to get_section(). Only the selected method runs. Each method currently returns placeholder text rendered by Jinja as `{{ message }}`.
+CompanyService in company_service.py provides one method per section. The route validates the section and passes it with the stock code to get_section(). Only the selected method runs.
 
 ### Stylesheets
 
@@ -50,12 +50,38 @@ Each template loads `static/css/base.css` first, then the stylesheet matching it
 | index.css | Watchlist header and removal controls |
 | gap_stocks.css | Gap gain column emphasis |
 | company.css | Quarterly company details |
-| watchlist_info.css | Company section previews |
+| watchlist_info.css | Company Info cards and section previews |
 
-## FR-08 — StockMatch and AKShareClient
+## FR-08 — StockFinder and AKShareClient
 
-The add route imports AKShareClient and injects an instance and the configured JSON folder into StockMatch. The matcher returns a (code, name) pair on success. On a local miss it calls the client once. Its find_stock method currently uses pass, so it returns None without network access. The route handles the result and WatchlistRepository saves matches. CompanyService continues to handle detail sections only.
+The add route injects GapStockRepository and AKShareClient into StockFinder. The finder returns a (code, name) pair on success. After a local miss, StockFinder calls the client only for six-digit codes. The route handles the result and WatchlistRepository saves matches. CompanyService continues to handle detail sections only.
 
 ### Shared constants
 
 FR-08 moved `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` into `constants.py`. The Flask routes import all three dictionaries, and the watchlist tests import `COMPANY_SECTIONS` directly. Database and stock file paths remain in `app.config`.
+
+## FR-09 — Company Info
+
+**Add stock** searches for a company. **Open Info** reads its saved profile. **Refresh** requests new data for the selected code.
+
+| Flow | Python file | Function or method | Calls or uses | Responsibility |
+| --- | --- | --- | --- | --- |
+| Select period | `app.py` | `get_gap_stock_repository()`, `selected_period(repository)` | `GapStockRepository` | Build the repository from `STOCK_FILE` and validate year, quarter and sort parameters. |
+| List years | `gap_stock_repository.py` | `GapStockRepository.get_available_years()` | `_periods()`, `QUARTERS` | Discover quarter-end files and include the default year even if its file is missing. |
+| Browse stocks | `gap_stock_repository.py` | `GapStockRepository.load_stocks()` | Quarterly JSON | Return a list for the selected quarter or `None` for a missing file. The Flask view sorts the list. |
+| Quarterly details | `gap_stock_repository.py` | `GapStockRepository.get_stock()` | `load_stocks()` | Find the full record for the requested code in one quarter only. |
+| Local lookup | `gap_stock_repository.py` | `GapStockRepository.find_stock()` | `_periods()`, `load_stocks()` | Search all quarters newest first for an exact code or name. Return the code and name or `None`. |
+| Add stock | `app.py` | `add_to_watchlist()` | `StockFinder`, `WatchlistRepository.save_stock()` | Inject `GapStockRepository` and `AKShareClient` into the finder. Save the matched code and name in the selected category. |
+| Add stock | `stock_finder.py` | `StockFinder.find_stock()` | `GapStockRepository.find_stock()` → `AKShareClient.find_stock()` | Search JSON first. Only send unmatched six-digit codes to the client. |
+| Add stock | `akshare_client.py` | `AKShareClient.find_stock()` | `get_profile()` → `get_business()` | Prefer the CNInfo name. THS echoes the input code, so require actual business data before accepting a fallback match. |
+| Open or refresh | `app.py` | `get_saved_stock()` | `WatchlistRepository.get_stock()` | Check membership in the requested category. Return HTTP 404 for an unknown category or missing stock. |
+| Open or refresh | `app.py` | `get_company_service()` | `CompanyService(client, repository)` | Inject an `AKShareClient` and a `CompanyProfileRepository` into the service. |
+| Open Info | `app.py` | `watchlist_info()` | `CompanyService.get_section()` | Validate the selected section and render `watchlist_info.html`. After a failed refresh, read only the cache to avoid a second request. |
+| Open Info | `company_service.py` | `CompanyService.get_section()` | `get_company_info()` for Info | Run only the selected section's method. The other five sections still return preview text. |
+| Open Info | `company_service.py` | `CompanyService.get_company_info()` | `CompanyProfileRepository.get_info()` | Read SQLite first. On a cache miss, fetch and save the profile, then read it back for display. |
+| Refresh | `app.py` | `refresh_company_info(category, code)` | `CompanyService.refresh_company_info(code)` | Handle the Refresh button's POST request, then redirect to Info with the update status. |
+| First load or refresh | `company_service.py` | `CompanyService.refresh_company_info()` | `AKShareClient`, `CompanyProfileRepository.save_info()` | Request both sources independently. Save available fields, retrieval time and partial status. Skip the write if all fields are empty. |
+| Fetch data | `akshare_client.py` | `AKShareClient.get_business()` | `ak.stock_zyjs_ths()` | Read 主营业务, 产品名称 and 经营范围 from THS. |
+| Fetch data | `akshare_client.py` | `AKShareClient.get_profile()` | `ak.stock_profile_cninfo()` | Read the A-share code, company name, 注册地址 and 办公地址 from CNInfo. |
+| Validate data | `akshare_client.py` | `AKShareClient._first_record()` | Pandas DataFrame | Replace missing values, read the first record and reject a mismatched stock code. |
+| Store profiles | `company_profile_repository.py` | `CompanyProfileRepository._connect()`, `get_info()`, `save_info()` | `watchlists.sqlite3` → `company_info` | Share one profile per stock code across categories. SQL `COALESCE` preserves old values for missing fields. Removing a watchlist entry leaves the profile intact. |

@@ -26,11 +26,40 @@
          {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
-  <section class="preview">
-    <small>Coming soon</small>
-    <h2>{{ sections[section] }}</h2>
-    <p>{{ message }}</p>
-  </section>
+  {% if section == "info" %}
+    <section class="company-info">
+      <header>
+        <h2>Company Info</h2>
+        <form method="post" action="{{ url_for('refresh_company_info', category=category, code=stock.code) }}">
+          {% if content.fetched_at %}
+            <time datetime="{{ content.fetched_at }}">Last updated {{ content.fetched_at | replace('T', ' ') }}</time>
+          {% endif %}
+          <button type="submit">Refresh</button>
+        </form>
+      </header>
+      {% if not content.fetched_at %}
+        <p role="status">Company data is unavailable. Click Refresh to try again.</p>
+      {% elif refresh == "failed" %}
+        <p role="status">Refresh failed. Showing previously saved data.</p>
+      {% elif content.partial %}
+        <p role="status">Some fields could not be updated. Previously saved values are shown where available.</p>
+      {% endif %}
+      <dl>
+        {% for label, value in content.fields.items() %}
+          <div>
+            <dt>{{ label }}</dt>
+            <dd>{{ value or "Unavailable" }}</dd>
+          </div>
+        {% endfor %}
+      </dl>
+    </section>
+  {% else %}
+    <section class="preview">
+      <small>Coming soon</small>
+      <h2>{{ sections[section] }}</h2>
+      <p>{{ content }}</p>
+    </section>
+  {% endif %}
 </main>
 </body>
 </html>

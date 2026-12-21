@@ -1,0 +1,60 @@
+import sqlite3
+from contextlib import closing
+
+
+class CompanyProfileRepository:
+    """
+    Cache one company profile per stock code in SQLite across all watchlists.
+    Future methods will store and retrieve shareholder data, annual reports
+    and research reports.
+    """
+
+    def __init__(self, database_path):
+        """Use the same SQLite file as WatchlistRepository."""
+        self.database_path = database_path
+
+    def _connect(self):
+        """Create the company cache on first use."""
+        db = sqlite3.connect(self.database_path)
+        db.row_factory = sqlite3.Row
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS company_info (
+                code TEXT PRIMARY KEY,
+                main_business TEXT,
+                product_names TEXT,
+                business_scope TEXT,
+                registered_address TEXT,
+                office_address TEXT,
+                fetched_at TEXT NOT NULL,
+                partial INTEGER NOT NULL
+            )
+        """)
+        return db
+
+    def get_info(self, code):
+        """Read a saved profile or return None on a cache miss."""
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT * FROM company_info WHERE code = ?", (code,)).fetchone()
+            return dict(row) if row else None
+
+    def save_info(self, info):
+        """Update only fields that have a new value."""
+        with closing(self._connect()) as db:
+            db.execute("""
+                INSERT INTO company_info (
+                    code, main_business, product_names, business_scope,
+                    registered_address, office_address, fetched_at, partial
+                ) VALUES (
+                    :code, :main_business, :product_names, :business_scope,
+                    :registered_address, :office_address, :fetched_at, :partial
+                )
+                ON CONFLICT(code) DO UPDATE SET
+                    main_business = COALESCE(excluded.main_business, main_business),
+                    product_names = COALESCE(excluded.product_names, product_names),
+                    business_scope = COALESCE(excluded.business_scope, business_scope),
+                    registered_address = COALESCE(excluded.registered_address, registered_address),
+                    office_address = COALESCE(excluded.office_address, office_address),
+                    fetched_at = excluded.fetched_at,
+                    partial = excluded.partial
+            """, info)
+            db.commit()

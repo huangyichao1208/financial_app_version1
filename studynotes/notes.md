@@ -324,3 +324,10 @@ uv run app.py
 
 ---
 
+
+## endpoint and route
+```py
+@app.post("/watchlists/<category>/<code>/remove") # post route
+def remove_from_watchlist(category, code): # endpoint
+# if "/watchlists/<category>/<code>/" is a unique route, the "remove" can be deleted
+```

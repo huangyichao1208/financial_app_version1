@@ -76,12 +76,28 @@ My Watchlists is now the homepage.
 
 ## FR-07 — Watchlist lookup and company previews
 
-Show an inline AKShare notice when a stock is missing from the quarterly files. Keep existing rows visible. The link in the Information column opens six placeholder sections.
+Show an inline notice when a lookup fails. Keep existing rows visible. The link in the Information column opens six company sections.
 
 Keep shared styles in base.css and page-specific styles in a separate CSS file for each template.
 
 ## FR-08 — Stock lookup order and shared constants
 
-Search quarterly JSON files first. Only unmatched queries reach the AKShare client placeholder. Keep the inline notice when neither source finds a stock.
+Search quarterly JSON files first. Only unmatched six-digit codes reach the AKShare client. Keep the inline notice when neither source finds a stock.
 
 Create `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` in one place.
+
+## FR-09 — Company Info
+
+### Added
+
+- Introduce `GapStockRepository` to manage available years, quarterly lists, single-quarter details and local stock lookup.
+- Cache company profiles by stock code across watchlists and app restarts. Reopening a saved profile makes no AKShare requests.
+- Show the last update time and a **Refresh** button at the top right of Company Info.
+- Preserve saved values when a refresh returns partial data. If both sources fail, keep the saved profile and timestamp and show a warning.
+
+### Changed
+
+- Rename `StockMatch` to `StockFinder` and `CompanyRepository` to `CompanyProfileRepository`. Keep `WatchlistRepository` for category memberships.
+- Move quarterly JSON reads out of `app.py`. Company details use the selected quarter. Watchlist lookup searches newest first.
+- **Add stock** now checks CNInfo and then THS when a six-digit code is missing from local JSON. Exact name searches stay local. A confirmed THS match without a name displays “Name unavailable”.
+- **Info** now shows Main Business, Product Names and Business Scope from THS, plus Registered Address and Office Address from CNInfo. Show “Unavailable” for missing fields. The other five sections remain previews.

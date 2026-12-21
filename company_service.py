@@ -1,5 +1,13 @@
+from datetime import datetime
+
+
 class CompanyService:
     """Provide the content for each company detail section."""
+
+    def __init__(self, client, repository):
+        """Use the injected client and local company cache."""
+        self.client = client
+        self.repository = repository
 
     def get_section(self, section, code):
         """Call only the method for the selected section."""
@@ -13,10 +21,47 @@ class CompanyService:
         }
         return methods[section](code)
 
-    def get_company_info(self, code):
-        """Preview the company profile."""
-        # TODO: Retrieve company information from AKShare.
-        return "Industry, business activities and registered address will appear here."
+    def get_company_info(self, code, fetch_if_missing=True):
+        """Read SQLite first and fetch only when no profile has been saved."""
+        info = self.repository.get_info(code)
+        if info is None and fetch_if_missing:
+            self.refresh_company_info(code)
+            info = self.repository.get_info(code)
+
+        info = info or {}
+        return {
+            "fields": {
+                "Main Business": info.get("main_business"),
+                "Product Names": info.get("product_names"),
+                "Business Scope": info.get("business_scope"),
+                "Registered Address": info.get("registered_address"),
+                "Office Address": info.get("office_address"),
+            },
+            "fetched_at": info.get("fetched_at"),
+            "partial": info.get("partial"),
+        }
+
+    def refresh_company_info(self, code):
+        """Fetch both sources and keep the old profile if neither returns data."""
+        business = self.client.get_business(code) or {}
+        profile = self.client.get_profile(code) or {}
+        fields = {
+            "main_business": business.get("主营业务") or None,
+            "product_names": business.get("产品名称") or None,
+            "business_scope": business.get("经营范围") or None,
+            "registered_address": profile.get("注册地址") or None,
+            "office_address": profile.get("办公地址") or None,
+        }
+        if not any(fields.values()):
+            return False
+
+        self.repository.save_info({
+            **fields,
+            "code": code,
+            "fetched_at": datetime.now().isoformat(timespec="seconds"),
+            "partial": not all(fields.values()),
+        })
+        return True
 
     def get_shareholders(self, code):
         """Preview the company's largest shareholders."""

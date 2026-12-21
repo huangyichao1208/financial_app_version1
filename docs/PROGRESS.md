@@ -1,13 +1,14 @@
 # Rebuild handoff
 
-**Current phase — FR-08 implemented locally.** FR-07 was committed as 355c5ba. FR-08 is uncommitted.
+**Current phase — FR-09 implemented locally.** FR-08 is committed as 2cbe55b. FR-09 remains uncommitted.
 
-**Next step — Review how add_to_watchlist() injects the client into StockMatch and how tests replace it.**
+**Next step — Review how GapStockRepository serves quarterly pages and how StockFinder uses it before AKShare.**
 
 ## Current state
 
-- Local JSON matching works. AKShareClient.find_stock() is a placeholder. No AKShare installation or live requests.
-- All 26 tests passed, including local priority, fallback and saving an injected result. Leave the earlier Work in progress stash untouched.
+- AKShare 1.20.82 is installed and locked. External matching accepts six-digit codes only. Info caches five fields by stock code with manual Refresh, while the other sections remain previews.
+- 38 offline tests passed with two py_mini_racer deprecation warnings. Live Flask checks on a temporary database added 600030 and 000066 and verified five populated fields for each. Browser appearance remains unchecked.
+- An earlier Work in progress stash contains the old popup version. Leave it untouched.
 
 ## Milestones
 
@@ -28,3 +29,8 @@
 - 2026-12-19 — Moved the six placeholder messages into CompanyService methods. External integrations remain deferred.
 - 2026-12-20 — FR-07 split CSS into base.css and four page stylesheets. All 23 tests passed. Flask checks verified stylesheet order and CSS responses on all four pages. Browser appearance has not been checked after the split.
 - 2026-12-20 — FR-08 replaced watchlists.py with StockMatch, grouped quarter, watchlist and company section labels in constants.py and added the AKShareClient stub.
+- 2026-12-20 — FR-09 enabled CNInfo and THS lookups and the five-field Company Info panel.
+- 2026-12-20 — Updated Company Info to a pale green panel with white cards and dark green labels.
+- 2026-12-20 — FR-09 added CompanyProfileRepository and manual Refresh. Temporary SQLite test for 600030 measured 3749 ms on first load and 1 ms on cached GET with both network methods blocked.
+- 2026-12-20 — FR-09 documentation now maps class and function relationships in a table and groups requirements into Added and Changed lists. Follow this format for future features.
+- 2026-12-20 — FR-09 introduced GapStockRepository and renamed the finder and profile repository to StockFinder and CompanyProfileRepository. Verified all eight quarterly files, 400 records and both sort directions for each list.

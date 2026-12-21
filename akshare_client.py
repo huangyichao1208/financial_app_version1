@@ -1,7 +1,62 @@
-class AKShareClient:
-    """Provide access to external financial data."""
+import logging
 
-    def find_stock(self, query):
-        """Return a (code, name) pair or None when no stock matches."""
-        # TODO: Search AKShare by stock code or company name.
-        pass
+import akshare as ak
+
+
+class AKShareClient:
+    """Read company records from AKShare without relying on Flask."""
+
+    def get_profile(self, code):
+        """Read the company name and addresses from CNInfo."""
+        try:
+            df = ak.stock_profile_cninfo(symbol=code)
+        except Exception as error:
+            logging.warning("CNInfo lookup failed for %s: %s", code, error)
+            return None
+
+        return self._first_record(df, code, "A股代码")
+
+    def get_business(self, code):
+        """Read the main business, product names and business scope from THS."""
+        try:
+            df = ak.stock_zyjs_ths(symbol=code)
+        except Exception as error:
+            logging.warning("THS lookup failed for %s: %s", code, error)
+            return None
+
+        return self._first_record(df, code, "股票代码")
+
+    def _first_record(self, df, code, code_column):
+        """Read the first record and check that it matches the requested code."""
+        # Allow empty strings even in columns containing only missing numbers.
+        df = df.astype(object).fillna("")
+        data = df.to_dict("records")
+        if not data:
+            return {}
+
+        record = data[0]
+        for key, value in record.items():
+            record[key] = str(value).strip()
+
+        returned_code = record.get(code_column, "")
+        if not returned_code or returned_code.zfill(6) != code:
+            return {}
+
+        return record
+
+    def find_stock(self, code):
+        """Try CNInfo first, then check the business information from THS."""
+        profile = self.get_profile(code)
+        if profile:
+            name = profile.get("A股简称") or profile.get("公司名称")
+            if name:
+                return code, name
+
+        # THS echoes the input code, so check for actual business data.
+        business = self.get_business(code)
+        if not business:
+            return None
+
+        if business.get("主营业务") or business.get("产品名称") or business.get("经营范围"):
+            return code, business.get("股票简称") or "Name unavailable"
+        return None

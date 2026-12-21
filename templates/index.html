@@ -23,13 +23,13 @@
   </nav>
   <form method="post" action="{{ url_for('add_to_watchlist') }}">
     <input type="hidden" name="category" value="{{ category }}">
-    <label>Stock code or exact name
+    <label>Stock code or exact local name
       <input name="stock_query" value="{{ missing or '' }}" placeholder="e.g. 002648" required>
     </label>
     <button type="submit">Add stock</button>
   </form>
   {% if missing is not none %}
-    <p role="status">No match in quarterly files. AKShare lookup is coming later.</p>
+    <p role="status">No match confirmed. Check the six-digit code or local name, or try again later.</p>
   {% elif not stocks %}
     <p>No companies in this watchlist yet.</p>
   {% endif %}

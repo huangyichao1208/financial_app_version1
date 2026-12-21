@@ -1,4 +1,4 @@
-/* Preview panels for the six company sections opened from a watchlist. */
+/* Company information and previews for the remaining watchlist sections. */
 
 .preview
 {
@@ -11,4 +11,61 @@
 .preview h2
 {
   margin: .5rem 0;
+}
+
+.company-info
+{
+  background: #e4f4ec;
+  color: #152d40;
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: .8rem;
+}
+
+.company-info header
+{
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.company-info h2, .company-info dl
+{
+  margin: 0;
+}
+
+.company-info h2, .company-info dt
+{
+  color: #075c4c;
+}
+
+.company-info time, .company-info p
+{
+  color: #486459;
+}
+
+.company-info dl div
+{
+  margin-top: .85rem;
+  padding: .9rem;
+  background: white;
+  border: 1px solid #c8e5d7;
+  border-radius: .75rem;
+}
+
+.company-info dd
+{
+  margin: .4rem 0 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.company-info form
+{
+  margin: 0 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.company-info time
+{
+  font-size: .88rem;
 }

@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import pytest
 
 from akshare_client import AKShareClient
@@ -15,6 +17,8 @@ def client(tmp_path, monkeypatch):
     ]""", encoding="utf-8")
     monkeypatch.setitem(app.config, "STOCK_FILE", path)
     monkeypatch.setitem(app.config, "DATABASE", tmp_path / "test.sqlite3")
+    monkeypatch.setattr(AKShareClient, "get_profile", lambda self, code: {})
+    monkeypatch.setattr(AKShareClient, "get_business", lambda self, code: {})
     return app.test_client()
 
 
@@ -46,11 +50,11 @@ def test_remove_from_one_category(client):
 
 
 def test_missing_stock(client):
-    """Show only the inline AKShare notice when lookup fails on an empty list."""
+    """Show only the inline lookup notice when lookup fails on an empty list."""
     page = client.post("/watchlists/add", data={
         "category": "recent_ipos", "stock_query": "111111",
     }, follow_redirects=True)
-    assert "AKShare lookup is coming later" in page.text
+    assert "No match confirmed" in page.text
     assert "No companies" not in page.text
     assert "<dialog" not in page.text
     assert "manual_name" not in page.text
@@ -109,10 +113,10 @@ def test_watchlist_info(client):
     assert "<th>Information</th>" in page.text
     assert ">link</a>" in page.text
     assert f'href="{url}"' in page.text
-    assert "AKShare" not in page.text
+    assert "No match" not in page.text
     details = client.get(url)
     assert "<h1>卫星化学</h1>" in details.text
-    assert "<h2>Info</h2>" in details.text
+    assert "<h2>Company Info</h2>" in details.text
     assert 'href="/watchlists/resources"' in details.text
 
     for key, label in COMPANY_SECTIONS.items():
@@ -120,8 +124,12 @@ def test_watchlist_info(client):
         assert f'href="{link}"' in details.text
         section = client.get(link)
         assert section.status_code == 200
-        assert f"<h2>{label}</h2>" in section.text
-        assert "Coming soon" in section.text
+        if key == "info":
+            assert "Company data is unavailable" in section.text
+            assert "Coming soon" not in section.text
+        else:
+            assert f"<h2>{label}</h2>" in section.text
+            assert "Coming soon" in section.text
 
 
 def test_missing_stock_keeps_existing_rows(client):
@@ -130,7 +138,7 @@ def test_missing_stock_keeps_existing_rows(client):
     page = client.post("/watchlists/add", data={
         "category": "resources", "stock_query": "111111", "manual_name": "Example",
     }, follow_redirects=True)
-    assert "AKShare" in page.text
+    assert "No match" in page.text
     assert "<td>002648</td>" in page.text
     assert "<td>111111</td>" not in page.text
     assert client.get("/watchlists/info_gap/002648/info").status_code == 404
@@ -146,7 +154,7 @@ def test_company_service_message(client, monkeypatch):
     client.post("/watchlists/add", data={"category": "resources", "stock_query": "002648"})
     url = "/watchlists/resources/002648/info"
     assert "Annual filings for 002648" in client.get(url + "?section=annual_reports").text
-    assert "Industry, business activities" in client.get(url).text
+    assert "Company Info" in client.get(url).text
 
 
 def test_add_external_match(client, monkeypatch):
@@ -161,3 +169,70 @@ def test_add_external_match(client, monkeypatch):
     assert "<td>000123</td>" in page.text
     assert "Example" in page.text
     assert "No match" not in page.text
+
+
+def test_company_info_fields(client, monkeypatch):
+    """Use THS for the first three values and CNInfo only for the addresses."""
+    client.post("/watchlists/add", data={"category": "resources", "stock_query": "002648"})
+    business = {"主营业务": "A", "产品名称": "B", "经营范围": "C"}
+    profile = {"主营业务": "wrong", "注册地址": "D", "办公地址": "E"}
+    monkeypatch.setattr(AKShareClient, "get_business", lambda self, code: business)
+    monkeypatch.setattr(AKShareClient, "get_profile", lambda self, code: profile)
+    page = client.get("/watchlists/resources/002648/info")
+    assert page.status_code == 200
+    assert "<time " in page.text
+    assert "wrong" not in page.text
+    assert [line.strip() for line in page.text.splitlines() if "<dd>" in line] == [
+        f"<dd>{value}</dd>" for value in "ABCDE"
+    ]
+
+
+def test_company_cache_and_refresh(client, monkeypatch):
+    """Reuse saved data across categories until Refresh is submitted."""
+    for category in ("resources", "info_gap"):
+        client.post("/watchlists/add", data={"category": category, "stock_query": "002648"})
+
+    business = Mock(return_value={"主营业务": "Original", "产品名称": "Products", "经营范围": "Scope"})
+    profile = Mock(return_value={"注册地址": "Registered", "办公地址": "Office"})
+    monkeypatch.setattr(AKShareClient, "get_business", business)
+    monkeypatch.setattr(AKShareClient, "get_profile", profile)
+    url = "/watchlists/resources/002648/info"
+
+    first = client.get(url)
+    assert f'action="{url}/refresh"' in first.text
+    assert "Original" in first.text
+    business.return_value = {"主营业务": "Updated"}
+    profile.return_value = None
+    assert "Original" in client.get(url).text
+    assert "Original" in app.test_client().get("/watchlists/info_gap/002648/info").text
+    business.assert_called_once_with("002648")
+    profile.assert_called_once_with("002648")
+
+    page = client.post(url + "/refresh", follow_redirects=True)
+    assert "Updated" in page.text and "Original" not in page.text
+    assert "Products" in page.text and "Office" in page.text
+    assert "Some fields could not be updated" in page.text
+    assert business.call_count == profile.call_count == 2
+
+    business.return_value = {}
+    failed = client.post(url + "/refresh", follow_redirects=True)
+    assert "Refresh failed" in failed.text
+    assert "Updated" in failed.text and "Office" in failed.text
+    assert business.call_count == profile.call_count == 3
+
+
+def test_failed_first_load_retries_only_once_per_request(client, monkeypatch):
+    """Do not cache an empty response or double-fetch after a failed refresh."""
+    client.post("/watchlists/add", data={"category": "resources", "stock_query": "002648"})
+    url = "/watchlists/resources/002648/info"
+    business = Mock(return_value=None)
+    monkeypatch.setattr(AKShareClient, "get_business", business)
+    assert client.get(url + "/refresh").status_code == 405
+    assert client.post("/watchlists/info_gap/002648/info/refresh").status_code == 404
+    assert "Company data is unavailable" in client.get(url).text
+    assert "Company data is unavailable" in client.post(url + "/refresh", follow_redirects=True).text
+    assert business.call_count == 2
+    business.return_value = {"主营业务": "Recovered"}
+    assert "Recovered" in client.get(url).text
+    assert "Recovered" in client.get(url).text
+    assert business.call_count == 3
