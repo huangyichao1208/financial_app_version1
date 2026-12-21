@@ -24,7 +24,6 @@ def client(tmp_path, monkeypatch):
 
 def test_add_by_code_and_name(client):
     """Adding the same company twice keeps one row across requests."""
-    assert 'value="002648"' in client.get("/company/002648").text
     for query in ("002648", "卫星化学"):
         response = client.post("/watchlists/add", data={
             "category": "resources", "stock_query": query,
@@ -46,7 +45,7 @@ def test_remove_from_one_category(client):
     page = client.post("/watchlists/resources/002648/remove", follow_redirects=True)
     assert "No companies" in page.text
     assert "<td>002648</td>" in client.get("/watchlists/info_gap").text
-    assert client.get("/company/002648").status_code == 200
+    assert "<td>002648</td>" in client.get("/gap-stocks").text
 
 
 def test_missing_stock(client):
@@ -263,3 +262,67 @@ def test_refresh_excludes_notes_and_unknown_sections(client):
     assert "/refresh" not in client.get(f"{base}/info?section=notes").text
     assert client.post(f"{base}/notes/refresh").status_code == 404
     assert client.post(f"{base}/unknown/refresh").status_code == 404
+
+
+def test_custom_watchlist(client):
+    """Create a category, add from Gap Stocks and return from company information."""
+    assert 'action="/watchlists/info_gap/new"' in client.get("/").text
+    created = client.post("/watchlists/info_gap/new", data={"name": "  科技 / AI  "})
+    url = created.location
+    category = url.split("/")[-1]
+    assert "<h1>科技 / AI</h1>" in app.test_client().get(url).text
+    assert f'<option value="{category}">科技 / AI</option>' in client.get("/gap-stocks").text
+
+    added = client.post("/watchlists/add", data={"category": category, "stock_query": "002648"})
+    assert added.location == url
+    assert "卫星化学" in client.get(url).text
+    assert f'href="{url}">← Back to 科技 / AI' in client.get(url + "/002648/info").text
+    assert client.post(url + "/002648/info/refresh").status_code == 302
+    client.post(url + "/002648/remove")
+    assert "No companies" in client.get(url).text
+
+
+@pytest.mark.parametrize("name", ["   ", " resource companies ", " tech "])
+def test_invalid_category_name(client, name):
+    """Reject blank and duplicate names while keeping the current list visible."""
+    client.post("/watchlists/resources/new", data={"name": "Tech"})
+    response = client.post("/watchlists/resources/new", data={"name": name})
+    assert response.status_code == 400
+    assert 'role="alert"' in response.text
+    assert "<h1>Resource Companies</h1>" in response.text
+    assert client.get("/").text.count('href="/watchlists/custom_') == 1
+
+
+def test_delete_watchlist(client):
+    """Require confirmation and remove only the selected list and its memberships."""
+    for category in ("info_gap", "resources"):
+        client.post("/watchlists/add", data={"category": category, "stock_query": "002648"})
+    url = "/watchlists/info_gap/delete"
+    assert 'action="/watchlists/info_gap/delete"' in client.get("/").text
+    assert client.get(url).status_code == 405
+    assert client.post(url).status_code == 400
+    assert "002648" in client.get("/").text
+    page = client.post(url, data={"confirm": "yes"}, follow_redirects=True)
+    assert "<h1>Resource Companies</h1>" in page.text
+    assert "002648" in page.text
+    assert client.get("/watchlists/info_gap").status_code == 404
+    assert client.post(url, data={"confirm": "yes"}).status_code == 404
+    assert "Information Gap" not in client.get("/gap-stocks").text
+
+
+def test_delete_all_and_create_again(client):
+    """Keep the homepage and quarterly list usable after deleting the last list."""
+    created = client.post("/watchlists/resources/new", data={"name": "科技"})
+    for url in ("/watchlists/info_gap", "/watchlists/resources",
+                "/watchlists/national_champions", "/watchlists/recent_ipos", created.location):
+        assert client.post(url + "/delete", data={"confirm": "yes"}).status_code == 302
+    home = app.test_client().get("/").text
+    assert 'action="/watchlists/new"' in home
+    assert "Delete watchlist" not in home
+    assert "Add stock" not in home
+    gap = client.get("/gap-stocks").text
+    assert "卫星化学" in gap and "Create a watchlist" in gap
+    assert "<dialog" not in gap
+    new = client.post("/watchlists/new", data={"name": "Information Gap"}, follow_redirects=True)
+    assert "<h1>Information Gap</h1>" in new.text
+    assert "Resource Companies" not in new.text

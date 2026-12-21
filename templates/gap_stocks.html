@@ -41,6 +41,9 @@
     <button type="submit">Apply</button>
   </form>
   {% if stocks %}
+  {% if not categories %}
+    <p><a href="{{ url_for('index') }}">Create a watchlist</a> to add companies.</p>
+  {% endif %}
   <p>{{ stocks|length }} companies</p>
   <table>
     <thead><tr><th>Company</th><th>Stock code</th><th>Announcement date</th><th aria-sort="{{ 'descending' if sort == 'desc' else 'ascending' }}">Gap gain {{ '↓' if sort == 'desc' else '↑' }}</th></tr></thead>
@@ -48,9 +51,13 @@
     {% for stock in stocks %}
       <tr>
         <th scope="row" lang="zh">
-          <a href="{{ url_for('company', code=stock['股票代码'], year=selected_year, quarter=selected_quarter, sort=sort) }}">
+          {% if categories %}
+          <button class="company" type="button" value="{{ stock['股票代码'] }}" aria-haspopup="dialog">
             {{ stock["股票简称"] }}
-          </a>
+          </button>
+          {% else %}
+            {{ stock["股票简称"] }}
+          {% endif %}
         </th>
         <td>{{ stock["股票代码"] }}</td>
         <td>{{ stock["公告日期"] }}</td>
@@ -59,6 +66,27 @@
     {% endfor %}
     </tbody>
   </table>
+
+  {% if categories %}
+  <dialog id="watchlist" aria-labelledby="company-name">
+    <small>Add to watchlist</small>
+    <h2 id="company-name"></h2>
+    <form method="post" action="{{ url_for('add_to_watchlist') }}">
+      <input type="hidden" name="stock_query">
+      <label>Watchlist
+        <select name="category" required>
+          <option value="">Choose a watchlist</option>
+          {% for key, label in categories.items() %}
+            <option value="{{ key }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">Add</button>
+      <button type="button" id="cancel">Cancel</button>
+    </form>
+  </dialog>
+  <script src="{{ url_for('static', filename='gap_stocks.js') }}"></script>
+  {% endif %}
   {% elif stocks is none %}
   <p>No data source available for this period.</p>
   {% else %}

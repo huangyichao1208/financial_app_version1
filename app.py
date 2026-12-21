@@ -5,7 +5,7 @@ from flask import Flask, abort, redirect, render_template, request, url_for
 from akshare_client import AKShareClient
 from company_profile_repository import CompanyProfileRepository
 from company_service import CompanyService
-from constants import CATEGORIES, COMPANY_SECTIONS, QUARTERS
+from constants import COMPANY_SECTIONS, QUARTERS
 from gap_stock_repository import GapStockRepository
 from stock_finder import StockFinder
 from watchlist_repository import WatchlistRepository
@@ -21,7 +21,7 @@ def get_gap_stock_repository():
 
 
 def selected_period(repository):
-    """Validate the filters shared by the quarterly list and company page."""
+    """Validate the quarterly list filters."""
     years = repository.get_available_years()
     year = request.args.get("year", repository.default_year)
     quarter = request.args.get("quarter", repository.default_quarter)
@@ -42,12 +42,14 @@ def get_watchlist_repository():
 
 def get_saved_stock(category, code):
     """Require a saved watchlist entry before reading or refreshing its profile."""
-    if category not in CATEGORIES:
+    repository = get_watchlist_repository()
+    categories = repository.list_categories()
+    if category not in categories:
         abort(404)
-    stock = get_watchlist_repository().get_stock(category, code)
+    stock = repository.get_stock(category, code)
     if stock is None:
         abort(404)
-    return stock    
+    return stock, categories[category]
 
 def get_company_service():
     """Connect the company service to AKShare and the local database."""
@@ -57,15 +59,25 @@ def get_company_service():
 # Both routes call index() with either the default category or the category from the URL.
 @app.get("/")
 @app.get("/watchlists/<category>")
-def index(category="info_gap"):
-    """Display My Watchlists with Information Gap as the default category."""
-    if category not in CATEGORIES:
+def index(category=None):
+    """Open the requested list or the first remaining watchlist."""
+    return render_watchlist(category)
+
+
+def render_watchlist(category, error=None):
+    """Keep the current watchlist visible if a new category name is invalid."""
+    repository = get_watchlist_repository()
+    categories = repository.list_categories()
+    if category is None:
+        category = list(categories)[0] if categories else None
+    elif category not in categories:
         abort(404)
     return render_template(
         "index.html",
-        categories=CATEGORIES,
+        categories=categories,
+        error=error,
         category=category,
-        stocks=get_watchlist_repository().list_stocks(category),
+        stocks=repository.list_stocks(category) if category else [],
         missing=request.args.get("missing"),
     )
 
@@ -89,32 +101,39 @@ def gap_stocks():
         selected_quarter=quarter,
         sort=sort,
         stocks=stocks,
+        categories=get_watchlist_repository().list_categories(),
     )
 
 
-@app.get("/company/<code>")
-def company(code):
-    repository = get_gap_stock_repository()
-    year, quarter, sort, _ = selected_period(repository)
-    stock = repository.get_stock(year, quarter, code)
-    if stock is None:
-        abort(404, "Company not found in this reporting period.")
+@app.post("/watchlists/new")
+@app.post("/watchlists/<category>/new")
+def create_watchlist(category=None):
+    """Create a watchlist and open it immediately."""
+    repository = get_watchlist_repository()
+    if category is not None and category not in repository.list_categories():
+        abort(404)
+    try:
+        new_category = repository.add_category(request.form.get("name", ""))
+    except ValueError as error:
+        return render_watchlist(category, str(error)), 400
+    return redirect(url_for("index", category=new_category))
 
-    return render_template(
-        "company.html",
-        stock=stock,
-        categories=CATEGORIES,
-        period=f"{year} {QUARTERS[quarter]}",
-        year=year,
-        quarter=quarter,
-        sort=sort,
-    )
+
+@app.post("/watchlists/<category>/delete")
+def delete_watchlist(category):
+    """Delete the selected list only after the user confirms."""
+    if request.form.get("confirm") != "yes":
+        abort(400, "Confirm watchlist deletion.")
+    if not get_watchlist_repository().delete_category(category):
+        abort(404)
+    return redirect(url_for("index"))
 
 
 @app.post("/watchlists/add")
 def add_to_watchlist():
     category = request.form.get("category")
-    if category not in CATEGORIES:
+    repository = get_watchlist_repository()
+    if category not in repository.list_categories():
         abort(400, "Invalid watchlist.")
 
     query = request.form.get("stock_query", "").strip()
@@ -125,7 +144,7 @@ def add_to_watchlist():
         return redirect(url_for("index", category=category, missing=query))
 
     code, name = match
-    get_watchlist_repository().save_stock(category, code, name)
+    repository.save_stock(category, code, name)
     return redirect(url_for("index", category=category))
 
 
@@ -144,7 +163,7 @@ def refresh_company_section(category, code, section):
 @app.get("/watchlists/<category>/<code>/info")
 def watchlist_info(category, code):
     """Show a saved company independently of the quarterly stock lists."""
-    stock = get_saved_stock(category, code)
+    stock, category_name = get_saved_stock(category, code)
     section = request.args.get("section", "info")
     if section not in COMPANY_SECTIONS:
         abort(404)
@@ -164,14 +183,15 @@ def watchlist_info(category, code):
         section=section,
         stock=stock,
         category=category,
-        category_name=CATEGORIES[category],
+        category_name=category_name,
     )
 
 @app.post("/watchlists/<category>/<code>/remove")
 def remove_from_watchlist(category, code):
-    if category not in CATEGORIES:
+    repository = get_watchlist_repository()
+    if category not in repository.list_categories():
         abort(404)
-    get_watchlist_repository().remove_stock(category, code)
+    repository.remove_stock(category, code)
     return redirect(url_for("index", category=category))
 
 

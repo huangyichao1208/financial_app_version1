@@ -325,9 +325,37 @@ uv run app.py
 ---
 
 
-## endpoint and route
+## 12 endpoint and route
 ```py
 @app.post("/watchlists/<category>/<code>/remove") # post route
 def remove_from_watchlist(category, code): # endpoint
 # if "/watchlists/<category>/<code>/" is a unique route, the "remove" can be deleted
 ```
+
+## 13 FJavaScript DOM Manipulation and Event Listener (FR-11)
+
+- In gap_stock page, when click one company's name, the following action.
+
+When the page loads, JavaScript uses querySelector() to locate the dialog and its form, then uses querySelectorAll() to retrieve all company buttons. A for...of loop registers a click event listener for each button. When the user clicks a company name, JavaScript resets the form using form.reset(), assigns the stock code to the hidden input, updates the dialog title using textContent, and opens the dialog using showModal(). Clicking Add submits the form through an HTTP POST request to Flask, while clicking Cancel calls dialog.close() without sending a request to the server.
+
+```
+Execution Flow
+① Page loads
+   Register event listeners for all company buttons.
+        ↓
+② User clicks a company name
+   Trigger the click event listener.
+        ↓
+③ DOM Manipulation
+   ├── form.reset()                Reset previous selections
+   ├── form.elements...value       Assign stock code
+   ├── textContent                 Update company title
+   └── dialog.showModal()          Open the dialog
+        ↓
+④ User makes a decision
+   ├── Add    → HTML Form → POST → Flask → SQLite
+   └── Cancel → dialog.close() → No HTTP request
+```
+
+Key takeaway: JavaScript handles client-side interactions, while Flask handles server-side business logic and database operations.
+--- 

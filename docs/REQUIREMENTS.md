@@ -54,7 +54,7 @@ Select a year and quarter and press Apply to display only that quarter's records
 - For equal gains, show newer announcements first in either direction. For example, two 9.60% entries dated April 12 and April 10 stay in that order even when they move above a 15.60% entry.
 - Reject unsupported sort values with HTTP 400.
 
-## FR-04 — View a company's quarterly details
+## FR-04 — View a company's quarterly details (replaced by FR-11)
 
 - Select a company name to open its record for the displayed quarter. Show its name, six-digit code, reporting period, announcement date and signed gap percentage.
 - For example, opening 卫星化学 in 2026 Q2 shows 002648, 2026-06-23 and +9.60%.
@@ -65,7 +65,7 @@ Select a year and quarter and press Apply to display only that quarter's records
 ## FR-05 — Manage categorized watchlists
 
 - Open My Watchlists at `/` and switch between Information Gap, Resource Companies, National Champions and Recent IPOs.
-- Add a stock from company details or enter a six-digit code or exact company name from the quarterly files.
+- Add a stock from the quarterly list or enter a six-digit code or exact company name from the quarterly files.
 - Show one row per code in each category. Saving 002648 twice in resources leaves one row. The same code can also appear in information gap.
 - Persist memberships across restarts. Removing a membership affects only that category and leaves quarterly files unchanged.
 - Show an empty state for a new category and guidance when a lookup fails.
@@ -111,3 +111,19 @@ Create `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` 
 ### Changed
 
 - Use one Refresh action for all data sections. Return to the same category, stock and section. Keep the existing Info cache and failure handling. Exclude user-written Notes.
+
+## FR-11 — Watchlist management and direct selection
+
+### Added
+
+- Create a named watchlist from My Watchlists and open it immediately. Keep watchlists and their memberships across restarts, including empty lists.
+- Trim names and reject blank or duplicate names, ignoring case. Show the error on the current list.
+- Allow deletion of any watchlist, including the four original lists. Show its name and membership count before confirmation. Cancel leaves all data unchanged.
+- Delete only the selected list and its memberships. Preserve other lists and cached profiles. Allow reuse of the deleted name.
+- Open the first remaining list on the homepage. When none remain, show the creation form and keep Gap Stocks readable with a link to create a list.
+
+### Changed
+
+- Selecting a company in Gap Stocks opens a watchlist picker showing the company name and code. Cancel leaves the filters, order and memberships unchanged.
+- Choose a default or custom watchlist and click Add to save the company and open that list. Repeated additions keep one row per code.
+- Remove the quarterly detail page. Keep all six sections and category-specific navigation for saved companies.

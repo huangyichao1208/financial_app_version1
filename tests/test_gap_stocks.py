@@ -8,6 +8,7 @@ def stock_file(tmp_path, monkeypatch):
     path = tmp_path / "gapstock_20250331.json"
     # obj["name"] = value, change value use "setitem"
     monkeypatch.setitem(app.config, "STOCK_FILE", path)
+    monkeypatch.setitem(app.config, "DATABASE", tmp_path / "test.sqlite3")
     return path
 
 
@@ -76,39 +77,18 @@ def test_invalid_sort(stock_file):
     assert app.test_client().get("/gap-stocks?sort=unknown").status_code == 400
 
 
-def test_company_round_trip(stock_file):
-    """Open a company and return to the same quarter and sort order."""
-    other = stock_file.with_name("gapstock_20240630.json")
-    other.write_text("""[
-      {"股票简称":"甲","股票代码":"002648","公告日期":"2024-07-10","跳空涨幅":-0.096}
-    ]""", encoding="utf-8")
-    client = app.test_client()
-    query = "?year=2024&quarter=0630&sort=asc"
-    gap_page = client.get("/gap-stocks" + query).get_data(as_text=True)
-    assert 'href="/company/002648?year=2024&amp;quarter=0630&amp;sort=asc"' in gap_page
-
-    details = client.get("/company/002648" + query).get_data(as_text=True)
-    assert "甲" in details and "002648" in details
-    assert "2024 Q2" in details and "2024-07-10" in details
-    assert "-9.60%" in details
-    assert 'href="/gap-stocks?year=2024&amp;quarter=0630&amp;sort=asc"' in details
-
-
-def test_unknown_company(stock_file):
-    """Return 404 for an unknown stock code."""
-    stock_file.write_text("[]")
-    client = app.test_client()
-    assert client.get("/company/999999").status_code == 404
-
-
-def test_company_wrong_quarter(stock_file):
-    """A stock listed in Q1 should return 404 when absent from Q2."""
+def test_watchlist_picker(stock_file):
+    """Choose a watchlist directly from a filtered quarter without a detail page."""
     stock_file.write_text("""[
-      {"股票简称":"甲","股票代码":"002648","公告日期":"2025-04-10","跳空涨幅":0.096}
+      {"股票简称":"甲","股票代码":"002648","公告日期":"2025-04-10","跳空涨幅":-0.096}
     ]""", encoding="utf-8")
     client = app.test_client()
-    assert client.get("/company/002648?quarter=0331").status_code == 200
-    assert client.get("/company/002648?quarter=0630").status_code == 404
-
-    stock_file.with_name("gapstock_20250630.json").write_text("[]")
-    assert client.get("/company/002648?quarter=0630").status_code == 404
+    page = client.get("/gap-stocks?year=2025&quarter=0331&sort=asc").text
+    assert "/company/" not in page
+    assert 'value="002648" aria-haspopup="dialog"' in page
+    assert 'action="/watchlists/add"' in page
+    assert 'name="stock_query"' in page
+    assert '<option value="resources">Resource Companies</option>' in page
+    assert 'id="cancel"' in page
+    assert "-9.60%" in page
+    assert "No companies" in client.get("/watchlists/resources").text

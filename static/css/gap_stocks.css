@@ -4,3 +4,56 @@ td.gain, td.negative
 {
   font-weight: 700;
 }
+
+.company, .company:hover
+{
+  height: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #075c4c;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+dialog
+{
+  width: min(22rem, 78vw);
+  color: #152d40;
+  border: none;
+  border-top: .25rem solid #08705b;
+  border-radius: .75rem;
+  padding: 1.5rem;
+}
+
+dialog::backdrop
+{
+  background: rgb(21 45 64 / 45%);
+}
+
+dialog h2
+{
+  margin: .4rem 0;
+}
+
+dialog form
+{
+  margin-bottom: 0;
+}
+
+dialog label
+{
+  width: 100%;
+}
+
+dialog select
+{
+  min-width: 0;
+  width: 100%;
+}
+
+#cancel
+{
+  background: white;
+  color: #075c4c;
+}

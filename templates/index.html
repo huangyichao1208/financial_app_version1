@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ categories[category] }} · My Watchlists</title>
+  <title>{% if category %}{{ categories[category] }} · {% endif %}My Watchlists</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
 </head>
@@ -12,7 +12,7 @@
   <header class="watchlist-header">
     <div>
       <small>My Watchlists</small>
-      <h1>{{ categories[category] }}</h1>
+      <h1>{{ categories[category] if category else "Create your first watchlist" }}</h1>
     </div>
     <a href="{{ url_for('gap_stocks') }}">Net Profit Gap Stocks →</a>
   </header>
@@ -20,7 +20,20 @@
     {% for key, label in categories.items() %}
       <a href="{{ url_for('index', category=key) }}"{% if key == category %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
+    <details{% if error or not category %} open{% endif %}>
+      <summary>+ New watchlist</summary>
+      <form method="post" action="{{ url_for('create_watchlist', category=category) }}">
+        <label>Watchlist name
+          <input name="name" value="{{ request.form.get('name', '') }}" required>
+        </label>
+        <button type="submit">Create</button>
+      </form>
+      {% if error %}
+        <p role="alert">{{ error }}</p>
+      {% endif %}
+    </details>
   </nav>
+  {% if category %}
   <form method="post" action="{{ url_for('add_to_watchlist') }}">
     <input type="hidden" name="category" value="{{ category }}">
     <label>Stock code or exact local name
@@ -54,6 +67,17 @@
       {% endfor %}
       </tbody>
     </table>
+  {% endif %}
+  <details class="delete-list">
+    <summary>Delete watchlist</summary>
+    <p>Delete <strong>{{ categories[category] }}</strong> and remove {{ stocks|length }}
+      {{ "stock" if stocks|length == 1 else "stocks" }} from this list?
+      Other watchlists and saved company profiles will stay intact. This cannot be undone.</p>
+    <form method="post" action="{{ url_for('delete_watchlist', category=category) }}">
+      <button type="submit" name="confirm" value="yes">Confirm deletion</button>
+      <a href="{{ url_for('index', category=category) }}">Cancel</a>
+    </form>
+  </details>
   {% endif %}
 </main>
 </body>

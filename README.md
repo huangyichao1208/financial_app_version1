@@ -12,10 +12,16 @@ array format, with text stock codes, ISO dates and numeric fractional gains.
 
 Run `uv run pytest` for tests.
 
-Click a company name for quarterly details. The back link keeps your filters.
+In **My Watchlists**, click **+ New watchlist**, enter a unique name and click
+**Create**. To delete any list, including one of the four original lists,
+select it and click **Delete watchlist**. Review its name and stock count,
+then choose **Confirm deletion** or **Cancel**. Deletion permanently removes
+the list and its memberships. Other lists and cached company profiles remain.
+If no lists remain, the homepage opens the creation form.
 
-Open **My Watchlists** to manage four categories. Add a company from its
-detail page or search by code or exact name in your quarterly files. For unmatched
+In **Net Profit Gap Stocks**, click a company name, choose a watchlist and
+click **Add** to open that list. **Cancel** keeps your filters and makes no changes.
+You can also search by code or exact name on the watchlist page. For unmatched
 six-digit codes, AKShare checks CNInfo and then THS. Names are searched locally only. Remove deletes
 only the selected membership.
 

@@ -12,7 +12,7 @@ The GET form submits sort with year and quarter. Flask validates asc or desc. Py
 
 ## FR-04 — Company details
 
-GET /company/<code> keeps the code as text to preserve leading zeros. Both routes use selected_period() for filters and GapStockRepository for quarterly data. Only the gap stocks page sorts. Jinja's url_for builds links in both directions with the same filters.
+FR-11 retired the quarterly detail route. The six-section watchlist page remains available.
 
 ## FR-05 — Watchlists
 
@@ -26,12 +26,12 @@ Routes in app.py create a WatchlistRepository using the current DATABASE setting
 
 | URL | Flask view | Template | Purpose |
 | --- | --- | --- | --- |
-| `/` | `index()` | `index.html` | My Watchlists, defaulting to Information Gap |
+| `/` | `index()` | `index.html` | My Watchlists, first remaining list |
 | `/watchlists/<category>` | `index(category)` | `index.html` | Selected watchlist |
 | `/gap-stocks` | `gap_stocks()` | `gap_stocks.html` | Quarterly filters, sorting and stock list |
-| `/company/<code>` | `company(code)` | `company.html` | Company details for the selected quarter |
+| `/watchlists/<category>/<code>/info` | `watchlist_info()` | `watchlist_info.html` | Saved company sections |
 
-Watchlist changes redirect to the selected category. Company details link back to the filtered gap stocks list.
+Watchlist changes redirect to the selected category. Company details link back to the selected watchlist.
 
 ## FR-07 — Watchlist lookup and company previews
 
@@ -48,8 +48,7 @@ Each template loads `static/css/base.css` first, then the stylesheet matching it
 | Stylesheet | Responsibility |
 | --- | --- |
 | index.css | Watchlist header and removal controls |
-| gap_stocks.css | Gap gain column emphasis |
-| company.css | Quarterly company details |
+| gap_stocks.css | Gap gain column and watchlist picker |
 | watchlist_info.css | Company Info cards and section previews |
 
 ## FR-08 — StockFinder and AKShareClient
@@ -58,7 +57,7 @@ The add route injects GapStockRepository and AKShareClient into StockFinder. The
 
 ### Shared constants
 
-FR-08 moved `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` into `constants.py`. The Flask routes import all three dictionaries, and the watchlist tests import `COMPANY_SECTIONS` directly. Database and stock file paths remain in `app.config`.
+FR-08 moved `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` into `constants.py`. FR-11 moved categories out of constants.py and into SQLite through WatchlistRepository. Database and stock file paths remain in `app.config`.
 
 ## FR-09 — Company Info
 
@@ -96,3 +95,15 @@ One POST route replaces the Info-only handler from FR-09 so new data sources can
 | Validate | `app.py` | `refresh_company_section()` | Flask → `CompanyService` | Check watchlist membership and reject Notes or unknown sections with 404. |
 | Refresh | `company_service.py` | `CompanyService.refresh_section()` | Calls `refresh_company_info()` for Info | Return updated or failed for Info. Return unavailable for previews without calling AKShare or writing to SQLite. |
 | Return | `app.py` | `watchlist_info()` | Flask → template | Keep the category and code in the existing GET path and pass section and refresh status in the query string. |
+
+## FR-11 — Watchlist management and direct selection
+
+| Flow | File | Function or method | Relationship | Responsibility |
+|---|---|---|---|---|
+| Create | `app.py` | `create_watchlist()` | POST from `index.html` → `WatchlistRepository.add_category()` | Redirect to the new list or use `render_watchlist()` to show a validation error on the original list. |
+| Initialize | `watchlist_repository.py` | `_initialize_categories()` | `WatchlistRepository` → SQLite | Insert the four default categories only when creating the `watchlists` table. An existing empty table stays empty. |
+| Store | `watchlist_repository.py` | `add_category()` | SQLite → `watchlists` | Store a trimmed name and unique case-folded key. New lists use UUIDs so an old URL cannot target a new list with the same name. |
+| List | `watchlist_repository.py` | `list_categories()` | SQLite → Flask | Both pages and route validation use the same mapping in creation order. The homepage selects the first remaining list or shows the creation form. |
+| Delete | `app.py` | `delete_watchlist()` | POST → `WatchlistRepository.delete_category()` | Require confirmation. Delete the category and its memberships in one transaction. Shared company profiles and quarterly data are independent. |
+| Choose | `templates/gap_stocks.html`, `static/gap_stocks.js` | Company button click | `gap_stocks()` → shared dialog | Reset the selection and copy the clicked code into the hidden stock_query field. Cancel closes the dialog locally. |
+| Save | `app.py` | `add_to_watchlist()` | `StockFinder` → `WatchlistRepository.save_stock()` | Reuse the homepage lookup and save flow, including newest-first local name resolution. |
