@@ -164,3 +164,15 @@ FR-08 originally used `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COM
 ### Changed
 
 - Replace the Annual Reports preview with the list and enable Refresh. Keep the previous list and timestamp if a refresh fails or returns no usable records. Show a retry message when no saved data exists.
+
+## FR-15 — Research reports
+
+### Added
+
+- List Eastmoney research reports by publication date, newest first. Show each title, institution and date. Open available PDFs in a new tab and label missing links.
+- Save reports in SQLite across watchlists and restarts. Identify each report by stock code, title, institution and date.
+
+### Changed
+
+- Replace the Research preview with the saved list and enable Refresh. Merge new reports and fill missing links without losing existing reports or links.
+- Keep saved data after empty or failed requests. Show a retry message if nothing has been saved.

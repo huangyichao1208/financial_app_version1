@@ -114,3 +114,29 @@ class AKShareClient:
                 "url": url,
             })
         return reports
+
+    def get_research_reports(self, code):
+        """Read Eastmoney research titles, institutions, dates and PDF links."""
+        try:
+            df = ak.stock_research_report_em(symbol=code)
+            records = df.astype(object).fillna("").to_dict("records")
+        except Exception as error:
+            logging.warning("Research lookup failed for %s: %s", code, error)
+            return []
+
+        reports = []
+        for row in records:
+            title = str(row.get("报告名称", "")).strip()
+            if not title or str(row.get("股票代码", code)).zfill(6) != code:
+                continue
+
+            url = str(row.get("报告PDF链接", "")).strip()
+            if not url.startswith(("https://pdf.dfcfw.com/", "http://pdf.dfcfw.com/")):
+                url = ""
+            reports.append({
+                "title": title,
+                "institution": str(row.get("机构", "")).strip(),
+                "date": str(row.get("日期", ""))[:10],
+                "url": url,
+            })
+        return reports

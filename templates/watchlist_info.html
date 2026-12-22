@@ -26,7 +26,7 @@
          {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
-  {% set preview = section not in ("info", "shareholders", "annual_reports") %}
+  {% set preview = section in ("broker", "notes") %}
   <section class="{{ 'preview' if preview else 'company-info' }}">
     {% if preview %}
       <small>Coming soon</small>
@@ -95,23 +95,34 @@
           </table>
         </div>
       {% endif %}
-    {% elif section == "annual_reports" %}
+    {% elif section in ("annual_reports", "research") %}
+      {% set research = section == "research" %}
       {% if not content %}
-        <p role="status">Annual reports are unavailable. Click Refresh to try again.</p>
+        <p role="status">{{ "Research reports" if research else "Annual reports" }} are unavailable. Click Refresh to try again.</p>
       {% else %}
         {% if refresh == "failed" %}
           <p role="status">Refresh failed. Showing previously saved data.</p>
         {% endif %}
-        <p>CNInfo · Newest announcements first</p>
-        <ul class="annual-reports">
+        {% if research %}
+          <p>Eastmoney · {{ content.records|length }} research report{{ "s" if content.records|length != 1 }} · Newest first</p>
+        {% else %}
+          <p>CNInfo · Newest announcements first</p>
+        {% endif %}
+        <ul class="report-list">
           {% for report in content.records %}
             <li>
               {% if report.url %}
-                <a lang="zh" href="{{ report.url }}" target="_blank" rel="noopener noreferrer">{{ report.title }} ↗</a>
+                <a lang="zh" href="{{ report.url }}" target="_blank" rel="noopener noreferrer">{{ report.title }}{% if research %} · PDF{% endif %} ↗</a>
               {% else %}
                 <span lang="zh">{{ report.title }}</span>
               {% endif %}
-              <span>{{ report.date or "Date unavailable" }}</span>
+              <span>
+                {% if research %}
+                  {{ report.institution or "Unknown institution" }} ·
+                  {% if not report.url %}No PDF link · {% endif %}
+                {% endif %}
+                {{ report.date or "Date unavailable" }}
+              </span>
             </li>
           {% endfor %}
         </ul>

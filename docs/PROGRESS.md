@@ -1,8 +1,13 @@
 # Rebuild handoff
 
-**Current phase — FR-14 implemented locally and uncommitted.** FR-13 is committed as 255bc21.
+**Current phase — FR-15 implemented locally and uncommitted.** FR-14 is committed as 65a0cab.
 
-**Next step — Check the Annual Reports layout and open a CNInfo announcement in a browser.**
+**Next step — Review the Research list and Refresh button in the browser for 920019.**
+
+## FR-15 — 2026-12-21
+
+1. Display Eastmoney research reports with titles, institutions, dates and PDF links.
+2. Cache reports by stock code and merge new results on Refresh.
 
 ## FR-14 — 2026-12-21
 
@@ -30,6 +35,8 @@
 
 ## Current state
 
+- FR-15 passed 60 offline tests with two existing py_mini_racer warnings. A live Flask check with temporary SQLite rendered two reports for 920019, then returned the same page with external lookup disabled. Both links returned HTTP 200 and PDF headers. Browser layout remains unchecked.
+
 - FR-14 passed 58 offline tests with two existing py_mini_racer warnings. A live Flask check loaded 12 announcements for 300014 into temporary SQLite. The second visit returned identical HTML with API calls disabled. External links have not been opened in a browser.
 
 - FR-13 passed 56 offline tests with two existing py_mini_racer deprecation warnings. A live Flask test with temporary SQLite loaded 10 records for 002648 for 2026-09-30 and returned identical HTML on reopening with external lookup disabled. Browser layout remains unchecked. No known blockers.
@@ -38,7 +45,7 @@
 - FR-11 JavaScript syntax and git diff checks passed. Browser verification with temporary SQLite created 科技 / AI, canceled one selection and saved 鼎捷数智 (300378) to the new list. Automated tests cover deletion, recreating a list with the same name and the empty state. No known FR-11 blockers.
 - The earlier FR-10 browser check of refresh controls remains outstanding. Automated tests cover that flow.
 - AKShare 1.20.82 is installed and locked. External matching accepts six-digit codes only. Info caches five fields by stock code with manual Refresh, and Shareholders caches quarterly reports.
-- FR-10 uses one section refresh route. Info, Shareholders and Annual Reports fetch data. Two previews show an unavailable message and Notes has no refresh action.
+- FR-10 uses one section refresh route. Info, Shareholders, Annual Reports and Research fetch data. Broker Interface shows an unavailable message and Notes has no refresh action.
 - FR-09 live Flask checks on a temporary database added 600030 and 000066 and verified five populated fields for each.
 - An earlier Work in progress stash contains the old popup version. Leave it untouched.
 
@@ -71,3 +78,4 @@
 - 2026-12-21 — Committed FR-11 and implemented FR-12 server encapsulation locally.
 - 2026-12-21 — Implemented FR-13 shareholder lookup, SQLite caching and manual refresh.
 - 2026-12-21 — Implemented FR-14 annual report links, caching and refresh.
+- 2026-12-21 — Implemented FR-15 research reports, PDF links and manual refresh.

@@ -4,7 +4,7 @@ from contextlib import closing
 
 
 class CompanyProfileRepository:
-    """Cache company profiles, shareholder data and annual reports by stock code in SQLite."""
+    """Cache company profiles, shareholder data, annual reports and research by stock code in SQLite."""
 
     def __init__(self, database_path):
         """Use the same SQLite file as WatchlistRepository."""
@@ -40,6 +40,17 @@ class CompanyProfileRepository:
                 code TEXT PRIMARY KEY,
                 records TEXT NOT NULL,
                 fetched_at TEXT NOT NULL
+            )
+        """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS research_reports (
+                code TEXT NOT NULL,
+                title TEXT NOT NULL,
+                institution TEXT NOT NULL,
+                report_date TEXT NOT NULL,
+                pdf_url TEXT NOT NULL,
+                fetched_at TEXT NOT NULL,
+                PRIMARY KEY (code, title, institution, report_date)
             )
         """)
         return db
@@ -115,4 +126,35 @@ class CompanyProfileRepository:
                 ON CONFLICT(code) DO UPDATE SET
                     records = excluded.records, fetched_at = excluded.fetched_at
             """, (code, json.dumps(reports, ensure_ascii=False), fetched_at))
+            db.commit()
+
+    def get_research_reports(self, code):
+        """Read saved reports newest first, including the most recent fetch time."""
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT title, institution, report_date AS date, pdf_url AS url, fetched_at
+                FROM research_reports WHERE code = ?
+                ORDER BY report_date DESC, title, institution
+            """, (code,)).fetchall()
+        if not rows:
+            return None
+        return {
+            "records": rows,
+            "fetched_at": max(row["fetched_at"] for row in rows),
+        }
+
+    def save_research_reports(self, code, reports, fetched_at):
+        """Merge filings and fill missing PDF links without losing saved links."""
+        with closing(self._connect()) as db:
+            for report in reports:
+                db.execute("""
+                    INSERT INTO research_reports
+                        (code, title, institution, report_date, pdf_url, fetched_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(code, title, institution, report_date) DO UPDATE SET
+                        pdf_url = CASE WHEN research_reports.pdf_url = ''
+                                      THEN excluded.pdf_url ELSE research_reports.pdf_url END,
+                        fetched_at = excluded.fetched_at
+                """, (code, report["title"], report["institution"], report["date"],
+                      report["url"], fetched_at))
             db.commit()

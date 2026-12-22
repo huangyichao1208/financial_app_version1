@@ -163,3 +163,13 @@ All paths, methods and endpoints are unchanged. Flask registers the static route
 | Query | `akshare_client.py` | `get_annual_reports()` | AKShareClient → `stock_zh_a_disclosure_report_cninfo()` | Use the six-digit code, 沪深京 and 年报. Extract 公告标题, 公告时间 and 公告链接 from the returned records. |
 | Cache | `company_profile_repository.py` | `get_annual_reports()`, `save_annual_reports()` | SQLite → `annual_reports` | Store one JSON list and update time per code, shared across categories. |
 | Display | `templates/watchlist_info.html` | Annual Reports section | Jinja → existing refresh route | Show dated links, the last successful update and a message when the lookup fails. |
+
+## FR-15 — Research reports
+
+| Flow | File | Method | Relationship | Responsibility |
+|---|---|---|---|---|
+| Open | `company_service.py` | `get_section()` → `get_research_reports()` | CompanyService → CompanyProfileRepository | Read SQLite first. Respect fetch_if_missing to avoid a second lookup after a failed refresh. |
+| Refresh | `company_service.py` | `refresh_research_reports()` | CompanyService → AKShareClient | Request the selected company and save only a nonempty result with a local timestamp. |
+| Query | `akshare_client.py` | `get_research_reports()` | AKShareClient → `stock_research_report_em()` | Read 报告名称, 机构, 日期 and 报告PDF链接 from each record. Keep Eastmoney PDF links and convert dates to ISO text. |
+| Cache | `company_profile_repository.py` | `save_research_reports()`, `get_research_reports()` | Repository → SQLite `research_reports` | Store one row per code, title, institution and date so partial responses preserve earlier reports. Fill missing links on conflict and sort by date when reading. |
+| Display | `templates/watchlist_info.html` | Research section | Jinja → shared report list | Reuse the annual report layout and existing section refresh route. Show the institution and PDF availability for research. |

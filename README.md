@@ -44,7 +44,10 @@ Open **Annual Reports** for CNInfo announcements from January 1 five years ago
 through today. Click a linked title to open the filing or summary in a new tab.
 The app caches the list in SQLite. **Refresh** checks for new announcements and
 keeps the last saved list if the request fails or returns no results.
-Research, Broker Interface and Notes remain previews.
+Open **Research** to browse Eastmoney reports by date. Click a linked title
+to open its PDF in a new tab. **Refresh** adds new reports and fills missing
+PDF links while keeping previous reports in SQLite.
+Broker Interface and Notes remain previews.
 
 Edit shared styles in `static/css/base.css`. Each template also loads its
 own stylesheet, for example `templates/index.html` loads `static/css/index.css`.

@@ -30,8 +30,10 @@ class CompanyService:
         if section == "annual_reports":
             return self.get_annual_reports(code, fetch_if_missing)
 
+        if section == "research":
+            return self.get_research_reports(code, fetch_if_missing)
+
         methods = {
-            "research": self.get_research_reports,
             "broker": self.get_broker_info,
             "notes": self.get_notes,
         }
@@ -68,7 +70,10 @@ class CompanyService:
         if section == "annual_reports":
             return "updated" if self.refresh_annual_reports(code) else "failed"
 
-        # Other data sources are still previews.
+        if section == "research":
+            return "updated" if self.refresh_research_reports(code) else "failed"
+
+        # Broker Interface is still a preview.
         return "unavailable"
 
     def refresh_company_info(self, code):
@@ -167,10 +172,23 @@ class CompanyService:
         self.repository.save_annual_reports(code, reports, fetched_at)
         return True
 
-    def get_research_reports(self, code):
-        """Preview research reports for this company."""
-        # TODO: Retrieve research reports for this stock code.
-        return "This section will list research reports by title, broker and publication date."
+    def get_research_reports(self, code, fetch_if_missing=True):
+        """Load cached research or fetch it on the first visit."""
+        reports = self.repository.get_research_reports(code)
+        if reports is None and fetch_if_missing:
+            self.refresh_research_reports(code)
+            reports = self.repository.get_research_reports(code)
+        return reports or {}
+
+    def refresh_research_reports(self, code):
+        """Save new research without clearing the cache on an empty response."""
+        reports = self.client.get_research_reports(code)
+        if not reports:
+            return False
+
+        fetched_at = datetime.now().isoformat(timespec="seconds")
+        self.repository.save_research_reports(code, reports, fetched_at)
+        return True
 
     def get_broker_info(self, code):
         """Preview the broker interface."""
