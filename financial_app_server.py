@@ -6,6 +6,7 @@ from akshare_client import AKShareClient
 from company_profile_repository import CompanyProfileRepository
 from company_service import CompanyService
 from gap_stock_repository import GapStockRepository
+from note_repository import NoteRepository
 from stock_finder import StockFinder
 from watchlist_repository import WatchlistRepository
 
@@ -49,6 +50,19 @@ class FinancialAppServer:
             view_func=self.refresh_company_section, methods=["POST"],
         )
 
+        self.app.add_url_rule(
+            "/watchlists/<category>/<code>/notes/new",
+            view_func=self.save_note, methods=["GET", "POST"],
+        )
+        self.app.add_url_rule(
+            "/watchlists/<category>/<code>/notes/<int:note_id>/edit",
+            view_func=self.save_note, methods=["GET", "POST"],
+        )
+        self.app.add_url_rule(
+            "/watchlists/<category>/<code>/notes/<int:note_id>/delete",
+            view_func=self.delete_note, methods=["POST"],
+        )
+
     def get_gap_stock_repository(self):
         """Use the configured quarterly file to locate the gap stock lists."""
         return GapStockRepository(self.app.config["STOCK_FILE"])
@@ -70,6 +84,10 @@ class FinancialAppServer:
     def get_watchlist_repository(self):
         """Use the current database path, including temporary paths in tests."""
         return WatchlistRepository(self.app.config["DATABASE"])
+
+    def get_note_repository(self):
+        """Use the configured database for all company notes."""
+        return NoteRepository(self.app.config["DATABASE"])
 
     def get_saved_stock(self, category, code):
         """Require a saved watchlist entry before reading or refreshing its profile."""
@@ -183,10 +201,13 @@ class FinancialAppServer:
         if section not in CompanyService.SECTIONS:
             abort(404)
 
-        service = self.get_company_service()
         refresh = request.args.get("refresh")
-        # A failed POST must not trigger a second lookup on redirect.
-        content = service.get_section(section, code, fetch_if_missing=refresh != "failed")
+        if section == "notes":
+            content = self.get_note_repository().list_notes(code)
+        else:
+            # A failed POST must not trigger a second lookup on redirect.
+            service = self.get_company_service()
+            content = service.get_section(section, code, fetch_if_missing=refresh != "failed")
         return render_template(
             "watchlist_info.html",
             content=content,
@@ -198,6 +219,43 @@ class FinancialAppServer:
             category=category,
             category_name=category_name,
         )
+
+    def save_note(self, category, code, note_id=None):
+        """Show the shared editor on GET and save a new or edited note on POST."""
+        stock, _ = self.get_saved_stock(category, code)
+        repository = self.get_note_repository()
+        notes_url = url_for("watchlist_info", category=category, code=code, section="notes")
+        note = None
+        if note_id is not None:
+            note = repository.get_note(code, note_id)
+            if note is None:
+                abort(404)
+
+        error = None
+        if request.method == "POST":
+            title = request.form.get("title", "").strip()
+            content = request.form.get("content", "")
+            if not title or not content.strip():
+                error = "Enter both a title and content."
+            else:
+                if note_id is None:
+                    repository.add_note(code, title, content)
+                elif not repository.update_note(code, note_id, title, content):
+                    abort(404)
+                return redirect(notes_url)
+
+        return render_template(
+            "note_form.html", stock=stock, note=note, error=error, notes_url=notes_url,
+        ), 400 if error else 200
+
+    def delete_note(self, category, code, note_id):
+        """Require confirmation before removing a shared company note."""
+        self.get_saved_stock(category, code)
+        if request.form.get("confirm") != "yes":
+            abort(400, "Confirm note deletion.")
+        if not self.get_note_repository().delete_note(code, note_id):
+            abort(404)
+        return redirect(url_for("watchlist_info", category=category, code=code, section="notes"))
 
     def remove_from_watchlist(self, category, code):
         repository = self.get_watchlist_repository()

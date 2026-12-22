@@ -36,11 +36,9 @@ class CompanyService:
         if section == "research":
             return self.get_research_reports(code, fetch_if_missing)
 
-        methods = {
-            "broker": self.get_broker_info,
-            "notes": self.get_notes,
-        }
-        return methods[section](code)
+        if section == "broker":
+            return self.get_broker_info(code)
+        raise ValueError("Unsupported company data section.")
 
     def get_company_info(self, code, fetch_if_missing=True):
         """Read SQLite first and fetch only when no profile has been saved."""
@@ -200,8 +198,3 @@ class CompanyService:
             "xueqiu": builder.get_xueqiu_url(),
             "tradingview": builder.get_tradingview_url(),
         }
-
-    def get_notes(self, code):
-        """Preview the user's research notes for this company."""
-        # TODO: Load saved notes from NoteRepository.
-        return "You will be able to write and review notes for this company here."

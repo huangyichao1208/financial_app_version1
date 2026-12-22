@@ -182,3 +182,13 @@ All paths, methods and endpoints are unchanged. Flask registers the static route
 | Build | `company_service.py` | `get_broker_info()` | CompanyService → BrokerLinkBuilder | Create a builder for the saved code and return URLs without AKShare calls or a link cache. |
 | Format | `broker_link_builder.py` | `get_ths_url()`, `get_xueqiu_url()` | BrokerLinkBuilder → URL strings | Keep the plain code for Tonghuashun. Xueqiu checks 4, 8 and 92 for BJ before 6 and 9 for SH. The remaining codes use SZ. |
 | Chart | `broker_link_builder.py` | `get_tradingview_url()` | BrokerLinkBuilder → TradingView | Use `/chart/?symbol=<code>` so the link needs no private layout access. |
+
+## FR-17 — Company notes
+
+| Flow | File | Method | Relationship | Responsibility |
+|---|---|---|---|---|
+| Open | `financial_app_server.py` | `watchlist_info()` | FinancialAppServer → NoteRepository | Check membership, then load notes directly by code. Notes are local and have no external lookup or refresh. |
+| List | `note_repository.py` | `list_notes()` | SQLite → `watchlist_info.html` | Sort by creation time and then ID, newest first. Native HTML details expand the escaped plain text. |
+| Write | `financial_app_server.py` | `save_note()` | Server → `note_form.html` → NoteRepository | GET shows the shared editor. POST rejects blank fields and redirects to Notes after saving. |
+| Persist | `note_repository.py` | `_connect()`, `get_note()`, `add_note()`, `update_note()` | NoteRepository → SQLite notes table | Store ID, code, title, content and created_at. Scope lookups and edits to code and ID. Preserve creation time. |
+| Delete | `financial_app_server.py` | `delete_note()` | Server → `NoteRepository.delete_note()` | Require a confirmed POST for a saved company. Delete only the matching code and note ID. |

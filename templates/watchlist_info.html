@@ -26,14 +26,12 @@
          {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
-  {% set preview = section == "notes" %}
-  <section class="{{ 'preview' if preview else 'company-info' }}">
-    {% if preview %}
-      <small>Coming soon</small>
-    {% endif %}
+  <section class="company-info">
     <header>
       <h2>{{ "Company Info" if section == "info" else sections[section] }}</h2>
-      {% if can_refresh %}
+      {% if section == "notes" %}
+        <a class="new-note" href="{{ url_for('save_note', category=category, code=stock.code) }}">+ New Note</a>
+      {% elif can_refresh %}
         <form method="post" action="{{ url_for('refresh_company_section', category=category, code=stock.code, section=section) }}">
           {% if content.fetched_at %}
             <time datetime="{{ content.fetched_at }}">Last updated {{ content.fetched_at | replace('T', ' ') }}</time>
@@ -140,8 +138,29 @@
           {% endfor %}
         </ul>
       {% endif %}
-    {% else %}
-      <p>{{ content }}</p>
+    {% elif section == "notes" %}
+      {% for note in content %}
+        <details class="note">
+          <summary>
+            <time datetime="{{ note.created_at }}">{{ note.created_at | replace("T", " ") }}</time>
+            <strong>{{ note.title }}</strong>
+          </summary>
+          <div class="note-body">{{ note.content }}</div>
+          <div class="note-actions">
+            <a href="{{ url_for('save_note', category=category, code=stock.code, note_id=note.id) }}">Edit</a>
+            <details class="delete-note">
+              <summary>Delete</summary>
+              <p>Delete “{{ note.title }}” from all watchlists for this company? This cannot be undone.</p>
+              <form method="post" action="{{ url_for('delete_note', category=category, code=stock.code, note_id=note.id) }}">
+                <button name="confirm" value="yes">Confirm deletion</button>
+                <a href="{{ url_for('watchlist_info', category=category, code=stock.code, section='notes') }}">Cancel</a>
+              </form>
+            </details>
+          </div>
+        </details>
+      {% else %}
+        <p>No notes yet. Select New Note to start writing.</p>
+      {% endfor %}
     {% endif %}
   </section>
 </main>
