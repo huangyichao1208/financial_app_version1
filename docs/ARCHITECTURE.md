@@ -153,3 +153,13 @@ All paths, methods and endpoints are unchanged. Flask registers the static route
 | Request | `akshare_client.py` | `prefixed_code()`, `get_shareholders()` | Client → `ak.stock_gdfx_top_10_em()` | Prefix the stock code, request one period and convert the DataFrame to records. Preserve missing values as None and return an empty list on failure. |
 | Store | `company_profile_repository.py` | `save_shareholders()`, `get_shareholders()` | Repository → SQLite `shareholders` | Save the ordered list as JSON for each code and period. Replace the same quarter on refresh and read the newest period first. |
 | Display | `templates/watchlist_info.html` | Shareholders section | Jinja → shared refresh form | Display percentages in the units returned by AKShare, distinguish zero from missing values and show a warning on failed refresh. |
+
+## FR-14 — Annual Reports
+
+| Flow | File | Method | Relationship | Responsibility |
+|---|---|---|---|---|
+| Open | `company_service.py` | `get_section()` → `get_annual_reports()` | CompanyService → CompanyProfileRepository | Read the cached list first. Respect the server's fetch_if_missing flag on a failed refresh redirect. |
+| Refresh | `company_service.py` | `refresh_annual_reports()` | CompanyService → AKShareClient | Build the announcement date range, sort newest first and save only a nonempty list. |
+| Query | `akshare_client.py` | `get_annual_reports()` | AKShareClient → `stock_zh_a_disclosure_report_cninfo()` | Use the six-digit code, 沪深京 and 年报. Extract 公告标题, 公告时间 and 公告链接 from the returned records. |
+| Cache | `company_profile_repository.py` | `get_annual_reports()`, `save_annual_reports()` | SQLite → `annual_reports` | Store one JSON list and update time per code, shared across categories. |
+| Display | `templates/watchlist_info.html` | Annual Reports section | Jinja → existing refresh route | Show dated links, the last successful update and a message when the lookup fails. |

@@ -19,6 +19,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(AKShareClient, "get_profile", lambda self, code: {})
     monkeypatch.setattr(AKShareClient, "get_business", lambda self, code: {})
     monkeypatch.setattr(AKShareClient, "get_shareholders", lambda self, code, period: [])
+    monkeypatch.setattr(AKShareClient, "get_annual_reports", lambda self, code, start, end: [])
     return app.test_client()
 
 
@@ -126,6 +127,9 @@ def test_watchlist_info(client):
         if key == "info":
             assert "Company data is unavailable" in section.text
             assert "Coming soon" not in section.text
+        elif key == "annual_reports":
+            assert "Annual reports are unavailable" in section.text
+            assert "Coming soon" not in section.text
         elif key == "shareholders":
             assert "Shareholder data is unavailable" in section.text
             assert "Coming soon" not in section.text
@@ -150,12 +154,12 @@ def test_missing_stock_keeps_existing_rows(client):
 def test_company_service_message(client, monkeypatch):
     """Check that the selected method receives the code and supplies the page text."""
     def sample_reports(self, code):
-        return f"Annual filings for {code}"
+        return f"Research reports for {code}"
 
-    monkeypatch.setattr(CompanyService, "get_annual_reports", sample_reports)
+    monkeypatch.setattr(CompanyService, "get_research_reports", sample_reports)
     client.post("/watchlists/add", data={"category": "resources", "stock_query": "002648"})
     url = "/watchlists/resources/002648/info"
-    assert "Annual filings for 002648" in client.get(url + "?section=annual_reports").text
+    assert "Research reports for 002648" in client.get(url + "?section=research").text
     assert "Company Info" in client.get(url).text
 
 
@@ -240,7 +244,7 @@ def test_failed_first_load_retries_only_once_per_request(client, monkeypatch):
     assert business.call_count == 3
 
 
-@pytest.mark.parametrize("section", ["annual_reports", "research", "broker"])
+@pytest.mark.parametrize("section", ["research", "broker"])
 def test_refresh_preview(client, monkeypatch, section):
     """Stay on the selected preview without fetching company info."""
     refresh_info = Mock()

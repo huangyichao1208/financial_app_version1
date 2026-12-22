@@ -83,3 +83,34 @@ class AKShareClient:
             return []
 
         return [row for row in records if row.get("股东名称")][:10]
+
+    def get_annual_reports(self, code, start_date, end_date):
+        """Read annual report announcements for one company from CNInfo."""
+        try:
+            df = ak.stock_zh_a_disclosure_report_cninfo(
+                symbol=code,
+                market="沪深京",
+                category="年报",
+                start_date=start_date,
+                end_date=end_date,
+            )
+            records = df.astype(object).fillna("").to_dict("records")
+        except Exception as error:
+            logging.warning("Annual report lookup failed for %s: %s", code, error)
+            return []
+
+        reports = []
+        for row in records:
+            title = str(row.get("公告标题", "")).strip()
+            if not title or str(row.get("代码", code)).zfill(6) != code:
+                continue
+
+            url = str(row.get("公告链接", "")).strip()
+            if not url.startswith(("http://www.cninfo.com.cn/", "https://www.cninfo.com.cn/")):
+                url = ""
+            reports.append({
+                "title": title,
+                "date": str(row.get("公告时间", ""))[:10],
+                "url": url,
+            })
+        return reports

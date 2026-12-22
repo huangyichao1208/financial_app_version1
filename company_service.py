@@ -27,8 +27,10 @@ class CompanyService:
         if section == "shareholders":
             return self.get_shareholders(code, fetch_if_missing)
 
+        if section == "annual_reports":
+            return self.get_annual_reports(code, fetch_if_missing)
+
         methods = {
-            "annual_reports": self.get_annual_reports,
             "research": self.get_research_reports,
             "broker": self.get_broker_info,
             "notes": self.get_notes,
@@ -62,6 +64,9 @@ class CompanyService:
 
         if section == "shareholders":
             return "updated" if self.refresh_shareholders(code) else "failed"
+
+        if section == "annual_reports":
+            return "updated" if self.refresh_annual_reports(code) else "failed"
 
         # Other data sources are still previews.
         return "unavailable"
@@ -140,10 +145,27 @@ class CompanyService:
             return "Unchanged"
         return "Increased" if change > 0 else "Decreased"
 
-    def get_annual_reports(self, code):
-        """Preview annual filings by reporting year."""
-        # TODO: Retrieve annual reports for this stock code.
-        return "Annual filings will be listed by reporting year."
+    def get_annual_reports(self, code, fetch_if_missing=True):
+        """Read saved filings first and fetch only on a cache miss."""
+        reports = self.repository.get_annual_reports(code)
+        if reports is None and fetch_if_missing:
+            self.refresh_annual_reports(code)
+            reports = self.repository.get_annual_reports(code)
+        return reports or {}
+
+    def refresh_annual_reports(self, code):
+        """Save the newest announcements first and keep the cache on failure."""
+        today = date.today()
+        start_date = f"{today.year - 5}0101"
+        end_date = today.strftime("%Y%m%d")
+        reports = self.client.get_annual_reports(code, start_date, end_date)
+        if not reports:
+            return False
+
+        reports.sort(key=lambda report: report["date"], reverse=True)
+        fetched_at = datetime.now().isoformat(timespec="seconds")
+        self.repository.save_annual_reports(code, reports, fetched_at)
+        return True
 
     def get_research_reports(self, code):
         """Preview research reports for this company."""

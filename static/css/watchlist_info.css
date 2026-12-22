@@ -93,3 +93,34 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+.annual-reports
+{
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.annual-reports li
+{
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin-top: .6rem;
+  padding: 1rem;
+  border-radius: .75rem;
+  background: white;
+  overflow-wrap: anywhere;
+}
+
+.annual-reports li > :first-child
+{
+  font-weight: 600;
+}
+
+.annual-reports li > :last-child
+{
+  color: #486459;
+  font-variant-numeric: tabular-nums;
+}

@@ -152,3 +152,15 @@ FR-08 originally used `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COM
 ### Changed
 
 - Replace the Shareholders preview with a table and enable the shared Refresh action. Keep the latest saved report if the update fails. With no saved report, show a retry message.
+
+## FR-14 — Annual Reports
+
+### Added
+
+- List CNInfo annual report announcements, including summaries, from January 1 five years ago through today. Show the title and publication date, newest first.
+- Open available CNInfo links in a new tab. Keep titles readable when a link is missing.
+- Save successful results and the local update time by stock code in SQLite across watchlists and restarts.
+
+### Changed
+
+- Replace the Annual Reports preview with the list and enable Refresh. Keep the previous list and timestamp if a refresh fails or returns no usable records. Show a retry message when no saved data exists.

@@ -4,7 +4,7 @@ from contextlib import closing
 
 
 class CompanyProfileRepository:
-    """Cache company profiles and shareholder reports by stock code in SQLite."""
+    """Cache company profiles, shareholder data and annual reports by stock code in SQLite."""
 
     def __init__(self, database_path):
         """Use the same SQLite file as WatchlistRepository."""
@@ -33,6 +33,13 @@ class CompanyProfileRepository:
                 records TEXT NOT NULL,
                 fetched_at TEXT NOT NULL,
                 PRIMARY KEY (code, report_period)
+            )
+        """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS annual_reports (
+                code TEXT PRIMARY KEY,
+                records TEXT NOT NULL,
+                fetched_at TEXT NOT NULL
             )
         """)
         return db
@@ -88,4 +95,24 @@ class CompanyProfileRepository:
                 ON CONFLICT(code, report_period) DO UPDATE SET
                     records = excluded.records, fetched_at = excluded.fetched_at
             """, (code, report_period, json.dumps(records, ensure_ascii=False), fetched_at))
+            db.commit()
+
+    def get_annual_reports(self, code):
+        """Read the cached list of annual report announcements for a stock."""
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT records, fetched_at FROM annual_reports WHERE code = ?", (code,)
+            ).fetchone()
+        if row is None:
+            return None
+        return {"records": json.loads(row["records"]), "fetched_at": row["fetched_at"]}
+
+    def save_annual_reports(self, code, reports, fetched_at):
+        """Replace the stock's previous list with one successful CNInfo response."""
+        with closing(self._connect()) as db:
+            db.execute("""
+                INSERT INTO annual_reports (code, records, fetched_at) VALUES (?, ?, ?)
+                ON CONFLICT(code) DO UPDATE SET
+                    records = excluded.records, fetched_at = excluded.fetched_at
+            """, (code, json.dumps(reports, ensure_ascii=False), fetched_at))
             db.commit()

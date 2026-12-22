@@ -39,7 +39,12 @@ Open **Shareholders** to see the latest available top ten shareholders.
 The first lookup checks completed quarters from newest to oldest. Subsequent
 visits use SQLite. Click **Refresh** to check for a newer report or update
 the current one. An unsuccessful refresh leaves the last saved report intact.
-The other four sections remain previews.
+
+Open **Annual Reports** for CNInfo announcements from January 1 five years ago
+through today. Click a linked title to open the filing or summary in a new tab.
+The app caches the list in SQLite. **Refresh** checks for new announcements and
+keeps the last saved list if the request fails or returns no results.
+Research, Broker Interface and Notes remain previews.
 
 Edit shared styles in `static/css/base.css`. Each template also loads its
 own stylesheet, for example `templates/index.html` loads `static/css/index.css`.
