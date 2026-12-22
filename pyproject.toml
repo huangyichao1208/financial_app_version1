@@ -3,8 +3,10 @@ name = "financial-app-version1"
 version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
-    "akshare>=1.16,<2",
+    "akshare>=1.20.44,<2",
     "flask>=3,<4",
+    "openpyxl>=3.1",
+    "pandas>=2.1",
 ]
 
 [dependency-groups]

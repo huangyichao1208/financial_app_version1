@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from pathlib import Path
 
 from flask import Flask, abort, redirect, render_template, request, url_for
@@ -6,6 +7,8 @@ from akshare_client import AKShareClient
 from company_profile_repository import CompanyProfileRepository
 from company_service import CompanyService
 from gap_stock_repository import GapStockRepository
+from market_repository import MarketRepository
+from market_sentiment_service import MarketSentimentService
 from note_repository import NoteRepository
 from stock_finder import StockFinder
 from watchlist_repository import WatchlistRepository
@@ -18,7 +21,7 @@ class FinancialAppServer:
         """Create one Flask app and share its AKShare client across features."""
         self.app = Flask(__name__)
         folder = Path(__file__).parent
-        self.app.config["DATABASE"] = folder / "watchlists.sqlite3"
+        self.app.config["DATABASE"] = MarketRepository.DEFAULT_DB
         self.app.config["STOCK_FILE"] = folder / "data/gapstocks/gapstock_20260630.json"
         self.client = AKShareClient() if client is None else client
         self.register_routes()
@@ -29,6 +32,14 @@ class FinancialAppServer:
         self.app.add_url_rule("/watchlists/<category>", view_func=self.index, methods=["GET"])
         self.app.add_url_rule("/", view_func=self.index, methods=["GET"])
         self.app.add_url_rule("/gap-stocks", view_func=self.gap_stocks, methods=["GET"])
+
+        self.app.add_url_rule("/sentiment", view_func=self.sentiment, methods=["GET"])
+        self.app.add_url_rule(
+            "/sentiment/<indicator>", view_func=self.sentiment, methods=["GET"]
+        )
+        self.app.add_url_rule(
+            "/sentiment/<indicator>/refresh", view_func=self.refresh_sentiment, methods=["POST"]
+        )
 
         self.app.add_url_rule(
             "/watchlists/<category>/new", view_func=self.create_watchlist, methods=["POST"]
@@ -62,6 +73,48 @@ class FinancialAppServer:
             "/watchlists/<category>/<code>/notes/<int:note_id>/delete",
             view_func=self.delete_note, methods=["POST"],
         )
+
+    def get_market_service(self):
+        """Use the same calculations and database as the standalone collector."""
+        repository = MarketRepository(self.app.config["DATABASE"])
+        return MarketSentimentService(self.client, repository)
+
+    def sentiment(self, indicator=None):
+        """Show the two indicators or one saved history, newest first."""
+        service = self.get_market_service()
+        if indicator is not None and indicator not in service.INDICATORS:
+            abort(404)
+
+        latest = service.target_date()
+        while latest.weekday() >= 5:
+            latest -= timedelta(days=1)
+        return render_template(
+            "sentiment.html",
+            indicator=indicator,
+            indicators=service.INDICATORS,
+            rows=service.history(indicator) if indicator else [],
+            latest=latest.isoformat(),
+            selected_date=request.args.get("date", latest.isoformat()),
+            status=request.args.get("status"),
+        )
+
+    def refresh_sentiment(self, indicator):
+        """Refresh only the chosen indicator and date, then display saved history."""
+        service = self.get_market_service()
+        if indicator not in service.INDICATORS:
+            abort(404)
+        if request.form.get("action") == "fill":
+            results = service.fill_gaps(indicator)
+            status = "partial" if any(value in ("failed", "incomplete") for value in results.values()) else "checked"
+            return redirect(url_for("sentiment", indicator=indicator, status=status))
+        try:
+            day = date.fromisoformat(request.form.get("date", ""))
+        except ValueError:
+            abort(400, "Invalid trading date.")
+        if day > service.target_date():
+            abort(400, "Choose a completed trading date.")
+        status = service.refresh(indicator, day)
+        return redirect(url_for("sentiment", indicator=indicator, date=day, status=status))
 
     def get_gap_stock_repository(self):
         """Use the configured quarterly file to locate the gap stock lists."""

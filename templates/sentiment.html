@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% set title = indicators[indicator] if indicator else "Market Sentiment" %}
+  <title>{{ title }} · Daily market data</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/sentiment.css') }}">
+</head>
+<body>
+<main>
+  <nav>
+    {% if indicator %}
+      <a href="{{ url_for('sentiment') }}">← Market Sentiment</a>
+    {% else %}
+      <a href="{{ url_for('index') }}">← My Watchlists</a>
+    {% endif %}
+  </nav>
+  <small>Daily market data</small>
+  <h1>{{ title }}</h1>
+  {% if not indicator %}
+    <div class="indicators">
+      <a href="{{ url_for('sentiment', indicator='amount') }}">
+        <strong>{{ indicators.amount }} →</strong>
+        <span>Daily stock turnover in Shanghai and Shenzhen</span>
+      </a>
+      <a href="{{ url_for('sentiment', indicator='break-rate') }}">
+        <strong>{{ indicators['break-rate'] }} →</strong>
+        <span>Daily limit-ups, failed limit-ups and the break rate</span>
+      </a>
+    </div>
+  {% else %}
+    {% set amount = indicator == "amount" %}
+    {% if amount %}
+      <p>Shanghai and Shenzhen stock turnover in units of 100 million yuan (亿元).</p>
+    {% else %}
+      <p>Break rate = failed limit-ups ÷ (closed limit-ups + failed limit-ups).</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('refresh_sentiment', indicator=indicator) }}">
+      <label>Trading date (China)
+        <input type="date" name="date" value="{{ selected_date }}" max="{{ latest }}" required>
+      </label>
+      <button type="submit">Refresh</button>
+    </form>
+    <form method="post" action="{{ url_for('refresh_sentiment', indicator=indicator) }}">
+      <button type="submit" name="action" value="fill">Fill gaps · Last 14 days</button>
+    </form>
+    {% if status in ("checked", "partial") %}
+      <p class="result" role="status">
+        Checked the last 14 calendar days. Weekends and saved dates were skipped.
+        {% if status == "partial" %}Some requests failed. Try again later.{% endif %}
+      </p>
+    {% elif status %}
+      <p class="result" role="status">
+        <strong>{{ selected_date }}</strong> ·
+        {% if status == "updated" %}Saved successfully.
+        {% elif status == "weekend" %}Markets are closed on weekends.
+        {% elif status == "empty" %}No confirmed data for this date. Saved data is unchanged.
+        {% elif status == "incomplete" %}Incomplete exchange totals. Saved data is unchanged.
+        {% else %}Update failed. Saved data is unchanged. Try again later.
+        {% endif %}
+      </p>
+    {% endif %}
+    {% if rows %}
+      {% set metric = "total_amount" if amount else "break_rate" %}
+      {% set recent = rows[:20] | reverse | list %}
+      {% if recent|length > 1 %}
+        <figure>
+          <figcaption>{{ "Total turnover" if amount else "Break rate" }} · Last {{ recent|length }} saved days</figcaption>
+          {% set peak = (recent | map(attribute=metric) | max) or 1 %}
+          <div class="trend" aria-hidden="true">
+            {% for row in recent %}
+              <span style="height: {{ 100 * row[metric] / peak }}%"
+                    title="{{ row.date }} · {{ '{:,.2f} 亿元'.format(row.total_amount / 1e8) if amount else '{:.2%}'.format(row.break_rate) }}"></span>
+            {% endfor %}
+          </div>
+          <div class="dates"><time>{{ recent[0].date }}</time><time>{{ recent[-1].date }}</time></div>
+        </figure>
+      {% endif %}
+      <div class="history">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              {% if amount %}
+                <th>Shanghai</th><th>Shenzhen</th><th>Total</th>
+              {% else %}
+                <th>Closed limit-ups</th><th>Failed limit-ups</th><th>Break rate</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <th scope="row">{{ row.date }}</th>
+                {% if amount %}
+                  <td>{{ "{:,.2f}".format(row.sh_amount / 1e8) }}</td>
+                  <td>{{ "{:,.2f}".format(row.sz_amount / 1e8) }}</td>
+                  <td>{{ "{:,.2f}".format(row.total_amount / 1e8) }}</td>
+                {% else %}
+                  <td>{{ row.zt_count }}</td><td>{{ row.zb_count }}</td>
+                  <td>{{ "{:.2%}".format(row.break_rate) }}</td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p>No saved history yet. Choose a trading date and click Refresh.</p>
+    {% endif %}
+  {% endif %}
+</main>
+</body>
+</html>

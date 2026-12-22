@@ -14,7 +14,10 @@
       <small>My Watchlists</small>
       <h1>{{ categories[category] if category else "Create your first watchlist" }}</h1>
     </div>
-    <a href="{{ url_for('gap_stocks') }}">Net Profit Gap Stocks →</a>
+    <div class="market-links">
+      <a href="{{ url_for('gap_stocks') }}">Net Profit Gap Stocks →</a>
+      <a href="{{ url_for('sentiment') }}">Market Sentiment →</a>
+    </div>
   </header>
   <nav class="categories" aria-label="Watchlists">
     {% for key, label in categories.items() %}

@@ -27,8 +27,11 @@
   flex-wrap: wrap;
 }
 
-.watchlist-header a
+.market-links
 {
+  display: grid;
+  gap: .65rem;
+  justify-items: end;
   margin-left: auto;
   font-weight: 600;
 }

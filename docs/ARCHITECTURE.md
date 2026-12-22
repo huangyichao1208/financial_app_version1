@@ -192,3 +192,15 @@ All paths, methods and endpoints are unchanged. Flask registers the static route
 | Write | `financial_app_server.py` | `save_note()` | Server → `note_form.html` → NoteRepository | GET shows the shared editor. POST rejects blank fields and redirects to Notes after saving. |
 | Persist | `note_repository.py` | `_connect()`, `get_note()`, `add_note()`, `update_note()` | NoteRepository → SQLite notes table | Store ID, code, title, content and created_at. Scope lookups and edits to code and ID. Preserve creation time. |
 | Delete | `financial_app_server.py` | `delete_note()` | Server → `NoteRepository.delete_note()` | Require a confirmed POST for a saved company. Delete only the matching code and note ID. |
+
+## FR-18 — Market sentiment
+
+| Flow | File | Method | Relationship | Responsibility |
+|---|---|---|---|---|
+| Browse | `financial_app_server.py` | `sentiment()` | FinancialAppServer → MarketSentimentService → MarketRepository | Render the menu or saved history in `sentiment.html` without network calls. |
+| Refresh | `financial_app_server.py` | `refresh_sentiment()` | FinancialAppServer → MarketSentimentService | Validate the POST date, refresh one indicator and redirect to its history. |
+| Backfill | `market_sentiment_service.py` | `target_date()`, `fill_gaps()` | Flask and CLI → MarketSentimentService | Check 14 calendar days per indicator. Skip weekends and saved rows. Continue after empty holiday responses. Use a 16:00 Shanghai cutoff to avoid intraday totals. |
+| Schedule | `collect_sentiment.py` | `collect()` | systemd timer → service unit → Python → MarketSentimentService | Fill missing weekdays independently of Flask. An explicit date refreshes both indicators. |
+| Fetch | `akshare_client.py` | `get_market_amounts()`, `get_limit_up_pools()` | AKShareClient → SSE, SZSE and Eastmoney | Read both exchange reports and both pools. Retry the Shenzhen workbook over HTTPS if AKShare fails. |
+| Calculate | `market_sentiment_service.py` | `refresh()`, `_update_amount()`, `_update_break_rate()` | MarketSentimentService → AKShareClient and MarketRepository | Convert Shanghai turnover to yuan. Check distinct, disjoint pools, retry inconsistent data once and divide failed by total limit-ups. Skip empty pools. |
+| Store | `market_repository.py` | `save_amount()`, `save_break_rate()`, `list_amounts()`, `list_break_rates()` | MarketRepository → SQLite | Store yuan and fractional rates by date in separate market_amount and market_break_rate tables in watchlists.sqlite3. |

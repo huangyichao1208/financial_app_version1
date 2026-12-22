@@ -59,3 +59,17 @@ removes it from every category.
 
 Edit shared styles in `static/css/base.css`. Each template also loads its
 own stylesheet, for example `templates/index.html` loads `static/css/index.css`.
+
+## Market Sentiment
+
+Open **Market Sentiment** below **Net Profit Gap Stocks**. Choose **Market Turnover**
+or **Limit-Up Break Rate**, select a completed China trading date and click
+**Refresh**. Opening a page reads saved history only. A successful refresh updates
+just that date and indicator in `watchlists.sqlite3`.
+
+Click **Fill gaps · Last 14 days** for one indicator or run
+`uv run collect_sentiment.py` for both. The 14 calendar days end today
+from 16:00 Shanghai time and yesterday before then. Collection skips weekends
+and saved rows and continues past holidays. Use `uv run collect_sentiment.py --date 2026-12-21`
+to refresh both indicators for a specific date. Historical coverage depends on the data source.
+See [Linux scheduling](deploy/README.md) for automatic collection.

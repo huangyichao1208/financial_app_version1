@@ -199,3 +199,18 @@ FR-08 originally used `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COM
 ### Changed
 
 - Replace the Notes preview with a persistent SQLite list. Return to the original category and company after saving or deleting. Notes has no Refresh action.
+
+## FR-18 — Market sentiment
+
+### Added
+
+- Show Shanghai, Shenzhen and combined daily stock turnover in 100 million yuan.
+- Show closed and failed limit-up counts and the failed share of their combined total.
+- Display saved days newest first and chart up to 20 recent entries when at least two exist.
+- Refresh one indicator by date. Keep previous values if the source fails validation.
+- Check 14 calendar days for missing weekdays, continuing past holidays. Include today from 16:00 Shanghai time, otherwise end yesterday.
+- Fill gaps for one indicator from its page or both via the Linux user timer at 10:00 Vancouver time.
+
+### Changed
+
+- Add Market Sentiment below Net Profit Gap Stocks on the watchlist homepage.

@@ -1,10 +1,13 @@
 import logging
+from io import BytesIO
+from urllib.request import urlopen
 
 import akshare as ak
+import pandas as pd
 
 
 class AKShareClient:
-    """Read company records from AKShare without relying on Flask."""
+    """Read company and market data without relying on Flask."""
 
     def get_profile(self, code):
         """Read the company name and addresses from CNInfo."""
@@ -140,3 +143,24 @@ class AKShareClient:
                 "url": url,
             })
         return reports
+
+    def get_market_amounts(self, day):
+        """Request both stock totals for the same Shanghai calendar date."""
+        api_date = day.strftime("%Y%m%d")
+        sh = ak.stock_deal_daily_sse(date=api_date)
+        try:
+            sz = ak.stock_summary_szse(date=api_date)
+        except Exception as error:
+            # AKShare uses HTTP for this workbook. Retry the same report over HTTPS.
+            logging.warning("Retrying SZSE over HTTPS for %s: %s", day, error)
+            url = ("https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx"
+                   f"&CATALOGID=1803_sczm&TABKEY=tab1&txtQueryDate={day.isoformat()}")
+            with urlopen(url, timeout=15) as response:
+                sz = pd.read_excel(BytesIO(response.read()), engine="openpyxl")
+            sz = sz.rename(columns={"成交金额(元)": "成交金额"})
+        return sh, sz
+
+    def get_limit_up_pools(self, day):
+        """Request Eastmoney's closed and failed limit-up pools for one day."""
+        api_date = day.strftime("%Y%m%d")
+        return ak.stock_zt_pool_em(date=api_date), ak.stock_zt_pool_zbgc_em(date=api_date)

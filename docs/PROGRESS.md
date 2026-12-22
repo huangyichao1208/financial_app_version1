@@ -1,8 +1,14 @@
 # Rebuild handoff
 
-**Current phase — FR-17 implemented locally and uncommitted.** FR-16 is committed as 2c0dc48.
+**Current phase — FR-18 market sentiment implemented locally and uncommitted.** Commit 9891815 contains FR-17 Notes despite its FR-18 commit title.
 
-**Next step — Review the FR-17 changes, including the new repository, editor template and tests, before committing.**
+**Next step — Verify and enable the [user timer](../deploy/README.md) on the Linux server.**
+
+## FR-18 — 2026-12-21
+
+1. Open Market Sentiment below Net Profit Gap Stocks to view turnover and limit-up break rates.
+2. Refresh a selected date and browse saved history and trends.
+3. Fill gaps across 14 calendar days from each page or automatically for both indicators on Linux.
 
 ## FR-17 — 2026-12-21
 
@@ -44,6 +50,8 @@
 4. The `WatchlistRepository` class now manages categories in SQLite.
 
 ## Current state
+
+- FR-18 passed 91 offline tests including the Shanghai cutoff and a simulated long holiday for both indicators with two existing py_mini_racer warnings. Live temporary SQLite checks covered both indicators via CLI and Flask. Browser turnover succeeded. An inconsistent stock pool triggered the failure message. After adding one retry, the Flask POST and cached GET passed. Linux systemd execution remains unverified on macOS.
 
 - FR-17 passed 71 offline tests with two existing py_mini_racer warnings. A browser check with temporary SQLite verified creating a multiline Chinese note, reading it, editing the title without changing the timestamp and confirming deletion. No known FR-17 blockers.
 
@@ -95,3 +103,5 @@
 - 2026-12-21 — Implemented FR-15 research reports, PDF links and manual refresh.
 - 2026-12-21 — Implemented FR-16 Market Links with one public TradingView link.
 - 2026-12-21 — Implemented FR-17 company notes with NoteRepository and a shared editor.
+- 2026-12-21 — Implemented FR-18 daily market history, manual refresh and Linux timer files.
+- 2026-12-21 — Extended both indicators to a shared 14-day backfill with manual and scheduled entry points.

@@ -1,0 +1,88 @@
+/* Daily sentiment navigation, trends and trading history. */
+
+.indicators, figure, .result
+{
+  margin: 1.5rem 0;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border-radius: .8rem;
+  background: #e4f4ec;
+}
+
+.indicators, .indicators a
+{
+  display: grid;
+  gap: 1rem;
+}
+
+.indicators a
+{
+  gap: .45rem;
+  padding: 1.25rem;
+  background: white;
+  border: 1px solid #c8e5d7;
+  border-radius: .65rem;
+  text-decoration: none;
+}
+
+.indicators a:hover
+{
+  border-color: #08705b;
+}
+
+.indicators strong
+{
+  font-size: 1.18rem;
+}
+
+.indicators span, .dates
+{
+  color: #486459;
+}
+
+.trend, .dates
+{
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.trend
+{
+  height: 7rem;
+  align-items: end;
+  margin: 1rem 0 .5rem;
+  border-bottom: 1px solid #abcfc1;
+}
+
+.trend span
+{
+  flex: 1;
+  background: #08705b;
+  border-radius: .3rem .3rem 0 0;
+}
+
+.dates
+{
+  font-size: .85rem;
+}
+
+.history
+{
+  overflow-x: auto;
+}
+
+td, th:not(:first-child)
+{
+  text-align: right;
+}
+
+tbody th
+{
+  white-space: nowrap;
+}
+
+tbody td:last-child
+{
+  color: #075c4c;
+  font-weight: 700;
+}
