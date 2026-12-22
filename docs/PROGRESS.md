@@ -1,8 +1,13 @@
 # Rebuild handoff
 
-**Current phase — FR-16 implemented locally and uncommitted.** FR-15 is committed as 49be6e2.
+**Current phase — FR-17 implemented locally and uncommitted.** FR-16 is committed as 2c0dc48.
 
-**Next step — Review the FR-16 changes before committing.**
+**Next step — Review the FR-17 changes, including the new repository, editor template and tests, before committing.**
+
+## FR-17 — 2026-12-21
+
+1. Create, read, edit and delete multiple plain-text notes per company.
+2. Share notes across watchlists by stock code and keep the newest notes first.
 
 ## FR-16 — 2026-12-21
 
@@ -39,6 +44,8 @@
 4. The `WatchlistRepository` class now manages categories in SQLite.
 
 ## Current state
+
+- FR-17 passed 71 offline tests with two existing py_mini_racer warnings. A browser check with temporary SQLite verified creating a multiline Chinese note, reading it, editing the title without changing the timestamp and confirming deletion. No known FR-17 blockers.
 
 - FR-16 passed 66 offline tests with two existing py_mini_racer warnings. For 605189, the browser opened the correct company on Tonghuashun, Xueqiu and TradingView's public chart. Roger confirmed the public chart opens.
 
@@ -87,3 +94,4 @@
 - 2026-12-21 — Implemented FR-14 annual report links, caching and refresh.
 - 2026-12-21 — Implemented FR-15 research reports, PDF links and manual refresh.
 - 2026-12-21 — Implemented FR-16 Market Links with one public TradingView link.
+- 2026-12-21 — Implemented FR-17 company notes with NoteRepository and a shared editor.

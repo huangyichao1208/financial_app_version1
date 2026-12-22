@@ -49,7 +49,13 @@ to open its PDF in a new tab. **Refresh** adds new reports and fills missing
 PDF links while keeping previous reports in SQLite.
 Open **Market Links** for Tonghuashun, Xueqiu and TradingView in new tabs.
 TradingView opens the public chart for the selected stock.
-Links are generated from the stock code and need no refresh. Notes remains a preview.
+Links are generated from the stock code and need no refresh.
+
+Open **Notes** and select **+ New Note** to write a plain-text title and body.
+Click a title to read, edit or delete the note. Notes are stored in
+`watchlists.sqlite3` and shared across all watchlists for the same stock.
+Removing the stock leaves its notes intact. Confirming deletion of a note
+removes it from every category.
 
 Edit shared styles in `static/css/base.css`. Each template also loads its
 own stylesheet, for example `templates/index.html` loads `static/css/index.css`.

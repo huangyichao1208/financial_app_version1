@@ -187,3 +187,15 @@ FR-08 originally used `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COM
 ### Changed
 
 - Replace the Broker Interface preview with Market Links. Keep `section=broker` and the original watchlist navigation. Remove Refresh for locally generated links.
+
+## FR-17 — Company notes
+
+### Added
+
+- Create multiple plain-text notes per stock. Require a title and body, keep line breaks and display the local creation time.
+- Show the newest notes first. Expand a title to read the body, edit the text or confirm deletion. Cancel leaves saved data unchanged.
+- Share notes across categories by stock code. Removing a watchlist membership keeps the company's notes. Deleting a note removes it across categories.
+
+### Changed
+
+- Replace the Notes preview with a persistent SQLite list. Return to the original category and company after saving or deleting. Notes has no Refresh action.

@@ -142,7 +142,7 @@ def test_watchlist_info(client):
             assert "Coming soon" not in section.text
         else:
             assert f"<h2>{label}</h2>" in section.text
-            assert "Coming soon" in section.text
+            assert "No notes yet" in section.text
 
 
 def test_missing_stock_keeps_existing_rows(client):

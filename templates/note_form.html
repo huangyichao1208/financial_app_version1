@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% set heading = "Edit Note" if note else "New Note" %}
+  <title>{{ heading }} · {{ stock.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/watchlist_info.css') }}">
+</head>
+<body>
+<main>
+  <nav><a href="{{ notes_url }}">← Back to Notes</a></nav>
+  <header>
+    <div>
+      <small>{{ stock.name }} · {{ stock.code }}</small>
+      <h1>{{ heading }}</h1>
+    </div>
+  </header>
+  <form class="company-info note-editor" method="post">
+    {% if error %}
+      <p role="alert">{{ error }}</p>
+    {% endif %}
+    <label>Title
+      <input name="title" required autofocus value="{{ request.form.get('title', note.title if note else '') }}">
+    </label>
+    <label>Content
+      <textarea name="content" rows="12" required>{{ request.form.get('content', note.content if note else '') }}</textarea>
+    </label>
+    <div class="note-actions">
+      <button type="submit">Save</button>
+      <a href="{{ notes_url }}">Cancel</a>
+    </div>
+  </form>
+</main>
+</body>
+</html>
