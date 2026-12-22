@@ -3,9 +3,8 @@ from unittest.mock import Mock
 import pytest
 
 from akshare_client import AKShareClient
-from app import app
+from financial_app_server import app
 from company_service import CompanyService
-from constants import COMPANY_SECTIONS
 
 
 @pytest.fixture
@@ -118,7 +117,7 @@ def test_watchlist_info(client):
     assert "<h2>Company Info</h2>" in details.text
     assert 'href="/watchlists/resources"' in details.text
 
-    for key, label in COMPANY_SECTIONS.items():
+    for key, label in CompanyService.SECTIONS.items():
         link = f"{url}?section={key}"
         assert f'href="{link}"' in details.text
         section = client.get(link)
@@ -251,7 +250,7 @@ def test_refresh_preview(client, monkeypatch, section):
     result = client.post(action, follow_redirects=True)
     assert result.request.path == f"{base}/info"
     assert result.request.args["section"] == section
-    assert f"Refresh is not available yet for {COMPANY_SECTIONS[section]}" in result.text
+    assert f"Refresh is not available yet for {CompanyService.SECTIONS[section]}" in result.text
     refresh_info.assert_not_called()
 
 

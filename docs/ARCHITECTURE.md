@@ -1,6 +1,6 @@
 # FR-01 — Single-quarter list
 
-Flask handles GET /gap-stocks in app.py. Each request reads the configured local file, derives the reporting quarter from its filename and sorts the records in memory. Jinja renders a read-only HTML table. This keeps Roger's file as the sole data source and avoids a database or import step for one small list.
+Flask handles GET /gap-stocks in financial_app_server.py. Each request reads the configured local file, derives the reporting quarter from its filename and sorts the records in memory. Jinja renders a read-only HTML table. This keeps Roger's file as the sole data source and avoids a database or import step for one small list.
 
 ## FR-02 — Period selection
 
@@ -20,7 +20,7 @@ Flask routes handle GET for display and POST followed by a redirect for changes.
 
 SQLite creates watchlists.sqlite3 locally on first use. The categorized_stocks table uses (category, code) as its primary key and stores codes as text to preserve leading zeros. Parameterized queries keep data separate from SQL. Each operation closes its connection. Tests substitute a temporary database.
 
-Routes in app.py create a WatchlistRepository using the current DATABASE setting. The repository stores the path and owns SQLite connections, table creation and queries. It can run independently of Flask.
+Routes in financial_app_server.py create a WatchlistRepository using the current DATABASE setting. The repository stores the path and owns SQLite connections, table creation and queries. It can run independently of Flask.
 
 ## FR-06 — Navigation
 
@@ -57,7 +57,7 @@ The add route injects GapStockRepository and AKShareClient into StockFinder. The
 
 ### Shared constants
 
-FR-08 moved `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` into `constants.py`. FR-11 moved categories out of constants.py and into SQLite through WatchlistRepository. Database and stock file paths remain in `app.config`.
+FR-08 moved `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` into `constants.py`. FR-11 moved categories out of constants.py and into SQLite through WatchlistRepository. FR-12 removed `constants.py` and placed the remaining mappings on their owning classes. Database and stock file paths remain in `app.config`.
 
 ## FR-09 — Company Info
 
@@ -65,20 +65,20 @@ FR-08 moved `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` into `constants.py`.
 
 | Flow | Python file | Function or method | Calls or uses | Responsibility |
 | --- | --- | --- | --- | --- |
-| Select period | `app.py` | `get_gap_stock_repository()`, `selected_period(repository)` | `GapStockRepository` | Build the repository from `STOCK_FILE` and validate year, quarter and sort parameters. |
+| Select period | `financial_app_server.py` | `get_gap_stock_repository()`, `selected_period(repository)` | `GapStockRepository` | Build the repository from `STOCK_FILE` and validate year, quarter and sort parameters. |
 | List years | `gap_stock_repository.py` | `GapStockRepository.get_available_years()` | `_periods()`, `QUARTERS` | Discover quarter-end files and include the default year even if its file is missing. |
 | Browse stocks | `gap_stock_repository.py` | `GapStockRepository.load_stocks()` | Quarterly JSON | Return a list for the selected quarter or `None` for a missing file. The Flask view sorts the list. |
 | Quarterly details | `gap_stock_repository.py` | `GapStockRepository.get_stock()` | `load_stocks()` | Find the full record for the requested code in one quarter only. |
 | Local lookup | `gap_stock_repository.py` | `GapStockRepository.find_stock()` | `_periods()`, `load_stocks()` | Search all quarters newest first for an exact code or name. Return the code and name or `None`. |
-| Add stock | `app.py` | `add_to_watchlist()` | `StockFinder`, `WatchlistRepository.save_stock()` | Inject `GapStockRepository` and `AKShareClient` into the finder. Save the matched code and name in the selected category. |
+| Add stock | `financial_app_server.py` | `add_to_watchlist()` | `StockFinder`, `WatchlistRepository.save_stock()` | Inject `GapStockRepository` and `AKShareClient` into the finder. Save the matched code and name in the selected category. |
 | Add stock | `stock_finder.py` | `StockFinder.find_stock()` | `GapStockRepository.find_stock()` → `AKShareClient.find_stock()` | Search JSON first. Only send unmatched six-digit codes to the client. |
 | Add stock | `akshare_client.py` | `AKShareClient.find_stock()` | `get_profile()` → `get_business()` | Prefer the CNInfo name. THS echoes the input code, so require actual business data before accepting a fallback match. |
-| Open or refresh | `app.py` | `get_saved_stock()` | `WatchlistRepository.get_stock()` | Check membership in the requested category. Return HTTP 404 for an unknown category or missing stock. |
-| Open or refresh | `app.py` | `get_company_service()` | `CompanyService(client, repository)` | Inject an `AKShareClient` and a `CompanyProfileRepository` into the service. |
-| Open Info | `app.py` | `watchlist_info()` | `CompanyService.get_section()` | Validate the selected section and render `watchlist_info.html`. After a failed refresh, read only the cache to avoid a second request. |
+| Open or refresh | `financial_app_server.py` | `get_saved_stock()` | `WatchlistRepository.get_stock()` | Check membership in the requested category. Return HTTP 404 for an unknown category or missing stock. |
+| Open or refresh | `financial_app_server.py` | `get_company_service()` | `CompanyService(client, repository)` | Inject an `AKShareClient` and a `CompanyProfileRepository` into the service. |
+| Open Info | `financial_app_server.py` | `watchlist_info()` | `CompanyService.get_section()` | Validate the selected section and render `watchlist_info.html`. After a failed refresh, read only the cache to avoid a second request. |
 | Open Info | `company_service.py` | `CompanyService.get_section()` | `get_company_info()` for Info | Run only the selected section's method. The other five sections still return preview text. |
 | Open Info | `company_service.py` | `CompanyService.get_company_info()` | `CompanyProfileRepository.get_info()` | Read SQLite first. On a cache miss, fetch and save the profile, then read it back for display. |
-| Refresh | `app.py` | `refresh_company_info(category, code)` | `CompanyService.refresh_company_info(code)` | Handle the Refresh button's POST request, then redirect to Info with the update status. |
+| Refresh | `financial_app_server.py` | `refresh_company_info(category, code)` | `CompanyService.refresh_company_info(code)` | Handle the Refresh button's POST request, then redirect to Info with the update status. |
 | First load or refresh | `company_service.py` | `CompanyService.refresh_company_info()` | `AKShareClient`, `CompanyProfileRepository.save_info()` | Request both sources independently. Save available fields, retrieval time and partial status. Skip the write if all fields are empty. |
 | Fetch data | `akshare_client.py` | `AKShareClient.get_business()` | `ak.stock_zyjs_ths()` | Read 主营业务, 产品名称 and 经营范围 from THS. |
 | Fetch data | `akshare_client.py` | `AKShareClient.get_profile()` | `ak.stock_profile_cninfo()` | Read the A-share code, company name, 注册地址 and 办公地址 from CNInfo. |
@@ -92,18 +92,53 @@ One POST route replaces the Info-only handler from FR-09 so new data sources can
 | Flow | File | Function or method | Relationship | Responsibility |
 |---|---|---|---|---|
 | Submit | `templates/watchlist_info.html` | `url_for('refresh_company_section', ...)` | Shared form → Flask | POST to `/watchlists/<category>/<code>/<section>/refresh` for every section except Notes. |
-| Validate | `app.py` | `refresh_company_section()` | Flask → `CompanyService` | Check watchlist membership and reject Notes or unknown sections with 404. |
+| Validate | `financial_app_server.py` | `refresh_company_section()` | Flask → `CompanyService` | Check watchlist membership and reject Notes or unknown sections with 404. |
 | Refresh | `company_service.py` | `CompanyService.refresh_section()` | Calls `refresh_company_info()` for Info | Return updated or failed for Info. Return unavailable for previews without calling AKShare or writing to SQLite. |
-| Return | `app.py` | `watchlist_info()` | Flask → template | Keep the category and code in the existing GET path and pass section and refresh status in the query string. |
+| Return | `financial_app_server.py` | `watchlist_info()` | Flask → template | Keep the category and code in the existing GET path and pass section and refresh status in the query string. |
 
 ## FR-11 — Watchlist management and direct selection
 
 | Flow | File | Function or method | Relationship | Responsibility |
 |---|---|---|---|---|
-| Create | `app.py` | `create_watchlist()` | POST from `index.html` → `WatchlistRepository.add_category()` | Redirect to the new list or use `render_watchlist()` to show a validation error on the original list. |
+| Create | `financial_app_server.py` | `create_watchlist()` | POST from `index.html` → `WatchlistRepository.add_category()` | Redirect to the new list or use `render_watchlist()` to show a validation error on the original list. |
 | Initialize | `watchlist_repository.py` | `_initialize_categories()` | `WatchlistRepository` → SQLite | Insert the four default categories only when creating the `watchlists` table. An existing empty table stays empty. |
 | Store | `watchlist_repository.py` | `add_category()` | SQLite → `watchlists` | Store a trimmed name and unique case-folded key. New lists use UUIDs so an old URL cannot target a new list with the same name. |
 | List | `watchlist_repository.py` | `list_categories()` | SQLite → Flask | Both pages and route validation use the same mapping in creation order. The homepage selects the first remaining list or shows the creation form. |
-| Delete | `app.py` | `delete_watchlist()` | POST → `WatchlistRepository.delete_category()` | Require confirmation. Delete the category and its memberships in one transaction. Shared company profiles and quarterly data are independent. |
+| Delete | `financial_app_server.py` | `delete_watchlist()` | POST → `WatchlistRepository.delete_category()` | Require confirmation. Delete the category and its memberships in one transaction. Shared company profiles and quarterly data are independent. |
 | Choose | `templates/gap_stocks.html`, `static/gap_stocks.js` | Company button click | `gap_stocks()` → shared dialog | Reset the selection and copy the clicked code into the hidden stock_query field. Cancel closes the dialog locally. |
-| Save | `app.py` | `add_to_watchlist()` | `StockFinder` → `WatchlistRepository.save_stock()` | Reuse the homepage lookup and save flow, including newest-first local name resolution. |
+| Save | `financial_app_server.py` | `add_to_watchlist()` | `StockFinder` → `WatchlistRepository.save_stock()` | Reuse the homepage lookup and save flow, including newest-first local name resolution. |
+
+## FR-12 — FinancialAppServer
+
+| Flow | File | Method or object | Relationship | Responsibility |
+|---|---|---|---|---|
+| Start | `financial_app_server.py` | `FinancialAppServer.__init__()` | Server owns a Flask app | Set the two data paths and use the injected client or create one AKShareClient. |
+| Register | `financial_app_server.py` | `register_routes()` | Flask → bound methods | Pass each method to `add_url_rule()`. Flask calls it when a request arrives. The method name remains the endpoint used by Jinja. |
+| Read data | `financial_app_server.py` | `get_gap_stock_repository()`, `get_watchlist_repository()` | Server → repositories | Read the current Flask configuration on demand so tests can substitute temporary files after startup. |
+| Find and display | `financial_app_server.py` | `add_to_watchlist()`, `get_company_service()` | StockFinder and CompanyService share `self.client` | Reuse the same data client. CompanyService receives a CompanyProfileRepository for the current database. |
+| Launch | `financial_app_server.py` | `app = server.app` | Flask CLI and tests → Flask app | Import `app` with `from financial_app_server import app`. Run `uv run financial_app_server.py` to start Flask. |
+
+### Class attributes
+
+| File | Class attribute | Used by | Purpose |
+|---|---|---|---|
+| `company_service.py` | `CompanyService.SECTIONS` | Company views and refresh validation | Keep the six navigation labels and valid section keys together. |
+| `gap_stock_repository.py` | `GapStockRepository.QUARTERS` | File discovery and quarterly views | Use the same dates for JSON file discovery, filter validation and labels. |
+
+### Route comparison with FR-11
+
+All paths, methods and endpoints are unchanged. Flask registers the static route automatically.
+
+| Method and URL | FR-11 endpoint | FR-12 handler |
+|---|---|---|
+| `POST /watchlists/add` | `add_to_watchlist` | `self.add_to_watchlist` |
+| `POST /watchlists/<category>/new` | `create_watchlist` | `self.create_watchlist` |
+| `POST /watchlists/new` | `create_watchlist` | `self.create_watchlist` |
+| `POST /watchlists/<category>/delete` | `delete_watchlist` | `self.delete_watchlist` |
+| `GET /gap-stocks` | `gap_stocks` | `self.gap_stocks` |
+| `GET /watchlists/<category>` | `index` | `self.index` |
+| `GET /` | `index` | `self.index` |
+| `POST /watchlists/<category>/<code>/<section>/refresh` | `refresh_company_section` | `self.refresh_company_section` |
+| `POST /watchlists/<category>/<code>/remove` | `remove_from_watchlist` | `self.remove_from_watchlist` |
+| `GET /static/<path:filename>` | `static` | `static` |
+| `GET /watchlists/<category>/<code>/info` | `watchlist_info` | `self.watchlist_info` |

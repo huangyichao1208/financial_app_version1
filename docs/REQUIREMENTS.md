@@ -84,7 +84,7 @@ Keep shared styles in base.css and page-specific styles in a separate CSS file f
 
 Search quarterly JSON files first. Only unmatched six-digit codes reach the AKShare client. Keep the inline notice when neither source finds a stock.
 
-Create `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` in one place.
+FR-08 originally used `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` in one place.
 
 ## FR-09 — Company Info
 
@@ -98,7 +98,7 @@ Create `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` 
 ### Changed
 
 - Rename `StockMatch` to `StockFinder` and `CompanyRepository` to `CompanyProfileRepository`. Keep `WatchlistRepository` for category memberships.
-- Move quarterly JSON reads out of `app.py`. Company details use the selected quarter. Watchlist lookup searches newest first.
+- Move quarterly JSON reads out of `financial_app_server.py`. Company details use the selected quarter. Watchlist lookup searches newest first.
 - **Add stock** now checks CNInfo and then THS when a six-digit code is missing from local JSON. Exact name searches stay local. A confirmed THS match without a name displays “Name unavailable”.
 - **Info** now shows Main Business, Product Names and Business Scope from THS, plus Registered Address and Office Address from CNInfo. Show “Unavailable” for missing fields. The other five sections remain previews.
 
@@ -127,3 +127,16 @@ Create `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COMPANY_SECTIONS` 
 - Selecting a company in Gap Stocks opens a watchlist picker showing the company name and code. Cancel leaves the filters, order and memberships unchanged.
 - Choose a default or custom watchlist and click Add to save the company and open that list. Repeated additions keep one row per code.
 - Remove the quarterly detail page. Keep all six sections and category-specific navigation for saved companies.
+
+## FR-12 — Flask server class
+
+### Added
+
+- Allow separate server instances to use their own configuration and an optional test client for external data.
+
+### Changed
+
+- Organize Flask setup, route registration and request handlers in `FinancialAppServer`.
+- Keep all URLs, HTTP methods, endpoint names, templates and database tables unchanged.
+- Use `financial_app_server.py` as the entry point for the server and tests.
+- Remove `constants.py` and keep section and quarter labels on `CompanyService` and `GapStockRepository` respectively.

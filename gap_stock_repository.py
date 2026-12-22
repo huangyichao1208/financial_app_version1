@@ -1,10 +1,15 @@
 import json
 
-from constants import QUARTERS
-
 
 class GapStockRepository:
     """Read quarterly gap stock lists from the configured JSON directory."""
+
+    QUARTERS = {
+        "0331": "Q1",
+        "0630": "Q2",
+        "0930": "Q3",
+        "1231": "Q4",
+    }
 
     def __init__(self, default_file):
         """Derive the folder and default reporting period from STOCK_FILE."""
@@ -18,7 +23,7 @@ class GapStockRepository:
         periods = []
         for path in self.folder.glob("gapstock_????????.json"):
             date = path.stem.removeprefix("gapstock_")
-            if date.isdigit() and date[4:] in QUARTERS and path.is_file():
+            if date.isdigit() and date[4:] in self.QUARTERS and path.is_file():
                 periods.append((date[:4], date[4:]))
         return sorted(periods, reverse=True)
 

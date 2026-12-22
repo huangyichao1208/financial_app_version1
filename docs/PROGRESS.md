@@ -1,8 +1,15 @@
 # Rebuild handoff
 
-**Current phase — FR-11 implemented locally and uncommitted.** FR-10 is committed as 55636f4.
+**Current phase — FR-12 implemented locally and uncommitted.** FR-11 is committed as 4b59f01.
 
-**Next step — Review the FR-11 diff before committing, including the new static/gap_stocks.js file.**
+**Next step — Review the FR-12 route comparison in ARCHITECTURE.md alongside `financial_app_server.py` and the new `tests/test_server.py`.**
+
+## FR-12 — 2026-12-21
+
+1. Encapsulate Flask routes in `FinancialAppServer` and share one AKShare client per server.
+2. Keep all 11 route entries unchanged, including Flask's static route.
+3. Start the renamed server with `uv run financial_app_server.py`.
+4. Replace `constants.py` with `CompanyService.SECTIONS` and `GapStockRepository.QUARTERS`.
 
 ## FR-11 — 2026-12-21
 
@@ -13,7 +20,8 @@
 
 ## Current state
 
-- 49 offline tests passed with two py_mini_racer deprecation warnings. JavaScript syntax and git diff checks passed. Browser verification with temporary SQLite created 科技 / AI, canceled one selection and saved 鼎捷数智 (300378) to the new list. Automated tests cover deletion, recreating a list with the same name and the empty state. No known FR-11 blockers.
+- FR-12 passed all 49 existing tests plus two new tests for server isolation and client injection. Two py_mini_racer deprecation warnings remain. Flask route listings matched before and after the refactor. No known FR-12 blockers.
+- FR-11 JavaScript syntax and git diff checks passed. Browser verification with temporary SQLite created 科技 / AI, canceled one selection and saved 鼎捷数智 (300378) to the new list. Automated tests cover deletion, recreating a list with the same name and the empty state. No known FR-11 blockers.
 - The earlier FR-10 browser check of refresh controls remains outstanding. Automated tests cover that flow.
 - AKShare 1.20.82 is installed and locked. External matching accepts six-digit codes only. Info caches five fields by stock code with manual Refresh, while the other sections remain previews.
 - FR-10 uses one section refresh route. Only Info fetches data. Four previews show an unavailable message and Notes has no refresh action.
@@ -46,3 +54,4 @@
 - 2026-12-20 — FR-09 introduced GapStockRepository and renamed the finder and profile repository to StockFinder and CompanyProfileRepository. Verified all eight quarterly files, 400 records and both sort directions for each list.
 
 - 2026-12-20 — Implemented FR-10 shared section refresh with category and section preserved after redirect.
+- 2026-12-21 — Committed FR-11 and implemented FR-12 server encapsulation locally.

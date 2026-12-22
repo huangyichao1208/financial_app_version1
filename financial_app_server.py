@@ -1,0 +1,217 @@
+from pathlib import Path
+
+from flask import Flask, abort, redirect, render_template, request, url_for
+
+from akshare_client import AKShareClient
+from company_profile_repository import CompanyProfileRepository
+from company_service import CompanyService
+from gap_stock_repository import GapStockRepository
+from stock_finder import StockFinder
+from watchlist_repository import WatchlistRepository
+
+
+class FinancialAppServer:
+    """Connect the Flask routes to the financial app's services and repositories."""
+
+    def __init__(self, client=None):
+        """Create one Flask app and share its AKShare client across features."""
+        self.app = Flask(__name__)
+        folder = Path(__file__).parent
+        self.app.config["DATABASE"] = folder / "watchlists.sqlite3"
+        self.app.config["STOCK_FILE"] = folder / "data/gapstocks/gapstock_20260630.json"
+        self.client = AKShareClient() if client is None else client
+        self.register_routes()
+
+    def register_routes(self):
+        """Use each bound method's name as the endpoint for url_for()."""
+        # The homepage and category pages share the same view.
+        self.app.add_url_rule("/watchlists/<category>", view_func=self.index, methods=["GET"])
+        self.app.add_url_rule("/", view_func=self.index, methods=["GET"])
+        self.app.add_url_rule("/gap-stocks", view_func=self.gap_stocks, methods=["GET"])
+
+        self.app.add_url_rule(
+            "/watchlists/<category>/new", view_func=self.create_watchlist, methods=["POST"]
+        )
+        self.app.add_url_rule("/watchlists/new", view_func=self.create_watchlist, methods=["POST"])
+        self.app.add_url_rule(
+            "/watchlists/<category>/delete", view_func=self.delete_watchlist, methods=["POST"]
+        )
+        self.app.add_url_rule("/watchlists/add", view_func=self.add_to_watchlist, methods=["POST"])
+        self.app.add_url_rule(
+            "/watchlists/<category>/<code>/remove",
+            view_func=self.remove_from_watchlist, methods=["POST"],
+        )
+        self.app.add_url_rule(
+            "/watchlists/<category>/<code>/info", view_func=self.watchlist_info, methods=["GET"]
+        )
+        self.app.add_url_rule(
+            "/watchlists/<category>/<code>/<section>/refresh",
+            view_func=self.refresh_company_section, methods=["POST"],
+        )
+
+    def get_gap_stock_repository(self):
+        """Use the configured quarterly file to locate the gap stock lists."""
+        return GapStockRepository(self.app.config["STOCK_FILE"])
+
+    def selected_period(self, repository):
+        """Validate the quarterly list filters."""
+        years = repository.get_available_years()
+        year = request.args.get("year", repository.default_year)
+        quarter = request.args.get("quarter", repository.default_quarter)
+        if year not in years or quarter not in repository.QUARTERS:
+            abort(400, "Invalid reporting period.")
+
+        sort = request.args.get("sort", "desc")
+        if sort not in ("asc", "desc"):
+            abort(400, "Invalid sort order.")
+
+        return year, quarter, sort, years
+
+    def get_watchlist_repository(self):
+        """Use the current database path, including temporary paths in tests."""
+        return WatchlistRepository(self.app.config["DATABASE"])
+
+    def get_saved_stock(self, category, code):
+        """Require a saved watchlist entry before reading or refreshing its profile."""
+        repository = self.get_watchlist_repository()
+        categories = repository.list_categories()
+        if category not in categories:
+            abort(404)
+        stock = repository.get_stock(category, code)
+        if stock is None:
+            abort(404)
+        return stock, categories[category]
+
+    def get_company_service(self):
+        """Connect the company service to AKShare and the local database."""
+        repository = CompanyProfileRepository(self.app.config["DATABASE"])
+        return CompanyService(self.client, repository)
+
+    def index(self, category=None):
+        """Open the requested list or the first remaining watchlist."""
+        return self.render_watchlist(category)
+
+    def render_watchlist(self, category, error=None):
+        """Keep the current watchlist visible if a new category name is invalid."""
+        repository = self.get_watchlist_repository()
+        categories = repository.list_categories()
+        if category is None:
+            category = list(categories)[0] if categories else None
+        elif category not in categories:
+            abort(404)
+        return render_template(
+            "index.html",
+            categories=categories,
+            error=error,
+            category=category,
+            stocks=repository.list_stocks(category) if category else [],
+            missing=request.args.get("missing"),
+        )
+
+    def gap_stocks(self):
+        repository = self.get_gap_stock_repository()
+        year, quarter, sort, years = self.selected_period(repository)
+        stocks = repository.load_stocks(year, quarter)
+        if stocks:
+            # Python's stable sort keeps the newest date first when gains are equal.
+            stocks.sort(key=lambda row: row["公告日期"], reverse=True)
+            stocks.sort(key=lambda row: row["跳空涨幅"], reverse=(sort == "desc"))
+
+        return render_template(
+            "gap_stocks.html",
+            period=f"{year} {repository.QUARTERS[quarter]}",
+            years=years,
+            quarters=repository.QUARTERS,
+            selected_year=year,
+            selected_quarter=quarter,
+            sort=sort,
+            stocks=stocks,
+            categories=self.get_watchlist_repository().list_categories(),
+        )
+
+    def create_watchlist(self, category=None):
+        """Create a watchlist and open it immediately."""
+        repository = self.get_watchlist_repository()
+        if category is not None and category not in repository.list_categories():
+            abort(404)
+        try:
+            new_category = repository.add_category(request.form.get("name", ""))
+        except ValueError as error:
+            return self.render_watchlist(category, str(error)), 400
+        return redirect(url_for("index", category=new_category))
+
+    def delete_watchlist(self, category):
+        """Delete the selected list only after the user confirms."""
+        if request.form.get("confirm") != "yes":
+            abort(400, "Confirm watchlist deletion.")
+        if not self.get_watchlist_repository().delete_category(category):
+            abort(404)
+        return redirect(url_for("index"))
+
+    def add_to_watchlist(self):
+        category = request.form.get("category")
+        repository = self.get_watchlist_repository()
+        if category not in repository.list_categories():
+            abort(400, "Invalid watchlist.")
+
+        query = request.form.get("stock_query", "").strip()
+        finder = StockFinder(self.get_gap_stock_repository(), self.client)
+        match = finder.find_stock(query)
+
+        if not match:
+            return redirect(url_for("index", category=category, missing=query))
+
+        code, name = match
+        repository.save_stock(category, code, name)
+        return redirect(url_for("index", category=category))
+
+    def refresh_company_section(self, category, code, section):
+        """Refresh the selected section and return to the same company and category."""
+        self.get_saved_stock(category, code)
+        if section not in CompanyService.SECTIONS or section == "notes":
+            abort(404)
+
+        status = self.get_company_service().refresh_section(section, code)
+        return redirect(url_for(
+            "watchlist_info", category=category, code=code, section=section, refresh=status,
+        ))
+
+    def watchlist_info(self, category, code):
+        """Show a saved company independently of the quarterly stock lists."""
+        stock, category_name = self.get_saved_stock(category, code)
+        section = request.args.get("section", "info")
+        if section not in CompanyService.SECTIONS:
+            abort(404)
+
+        service = self.get_company_service()
+        refresh = request.args.get("refresh")
+        if section == "info" and refresh == "failed":
+            # A failed POST must not trigger a second API call on redirect.
+            content = service.get_company_info(code, fetch_if_missing=False)
+        else:
+            content = service.get_section(section, code)
+        return render_template(
+            "watchlist_info.html",
+            content=content,
+            refresh=refresh,
+            sections=CompanyService.SECTIONS,
+            section=section,
+            stock=stock,
+            category=category,
+            category_name=category_name,
+        )
+
+    def remove_from_watchlist(self, category, code):
+        repository = self.get_watchlist_repository()
+        if category not in repository.list_categories():
+            abort(404)
+        repository.remove_stock(category, code)
+        return redirect(url_for("index", category=category))
+
+
+server = FinancialAppServer()
+app = server.app
+
+
+if __name__ == "__main__":
+    app.run()

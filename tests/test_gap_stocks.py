@@ -1,6 +1,6 @@
 import pytest
 
-from app import app
+from financial_app_server import app
 
 
 @pytest.fixture

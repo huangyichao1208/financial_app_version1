@@ -4,6 +4,15 @@ from datetime import datetime
 class CompanyService:
     """Provide the content for each company detail section."""
 
+    SECTIONS = {
+        "info": "Info",
+        "shareholders": "Shareholders",
+        "annual_reports": "Annual Reports",
+        "research": "Research",
+        "broker": "Broker Interface",
+        "notes": "Notes",
+    }
+
     def __init__(self, client, repository):
         """Use the injected client and local company cache."""
         self.client = client
