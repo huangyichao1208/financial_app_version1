@@ -1,5 +1,6 @@
 from datetime import date, datetime
 
+from broker_link_builder import BrokerLinkBuilder
 from gap_stock_repository import GapStockRepository
 
 
@@ -11,9 +12,11 @@ class CompanyService:
         "shareholders": "Shareholders",
         "annual_reports": "Annual Reports",
         "research": "Research",
-        "broker": "Broker Interface",
+        "broker": "Market Links",
         "notes": "Notes",
     }
+
+    REFRESHABLE_SECTIONS = ("info", "shareholders", "annual_reports", "research")
 
     def __init__(self, client, repository):
         """Use the injected client and local company cache."""
@@ -73,8 +76,7 @@ class CompanyService:
         if section == "research":
             return "updated" if self.refresh_research_reports(code) else "failed"
 
-        # Broker Interface is still a preview.
-        return "unavailable"
+        raise ValueError("This section does not support refresh.")
 
     def refresh_company_info(self, code):
         """Fetch both sources and keep the old profile if neither returns data."""
@@ -191,9 +193,13 @@ class CompanyService:
         return True
 
     def get_broker_info(self, code):
-        """Preview the broker interface."""
-        # TODO: Implement broker integration.
-        return "Broker connections are planned for a later release."
+        """Build market links locally without fetching external data."""
+        builder = BrokerLinkBuilder(code)
+        return {
+            "ths": builder.get_ths_url(),
+            "xueqiu": builder.get_xueqiu_url(),
+            "tradingview": builder.get_tradingview_url(),
+        }
 
     def get_notes(self, code):
         """Preview the user's research notes for this company."""

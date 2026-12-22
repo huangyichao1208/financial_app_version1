@@ -176,3 +176,14 @@ FR-08 originally used `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COM
 
 - Replace the Research preview with the saved list and enable Refresh. Merge new reports and fill missing links without losing existing reports or links.
 - Keep saved data after empty or failed requests. Show a retry message if nothing has been saved.
+
+## FR-16 — Market Links
+
+### Added
+
+- Open Tonghuashun, Xueqiu and TradingView in new tabs for the selected company. Preserve leading zeros and add BJ, SH or SZ only for Xueqiu.
+- Show one link labeled TradingView that opens the public chart for the selected code.
+
+### Changed
+
+- Replace the Broker Interface preview with Market Links. Keep `section=broker` and the original watchlist navigation. Remove Refresh for locally generated links.

@@ -173,3 +173,12 @@ All paths, methods and endpoints are unchanged. Flask registers the static route
 | Query | `akshare_client.py` | `get_research_reports()` | AKShareClient → `stock_research_report_em()` | Read 报告名称, 机构, 日期 and 报告PDF链接 from each record. Keep Eastmoney PDF links and convert dates to ISO text. |
 | Cache | `company_profile_repository.py` | `save_research_reports()`, `get_research_reports()` | Repository → SQLite `research_reports` | Store one row per code, title, institution and date so partial responses preserve earlier reports. Fill missing links on conflict and sort by date when reading. |
 | Display | `templates/watchlist_info.html` | Research section | Jinja → shared report list | Reuse the annual report layout and existing section refresh route. Show the institution and PDF availability for research. |
+
+## FR-16 — Market Links
+
+| Flow | File | Method | Relationship | Responsibility |
+|---|---|---|---|---|
+| Select | `financial_app_server.py` | `watchlist_info()` | Server → CompanyService | Check membership and use `REFRESHABLE_SECTIONS` for the button and POST validation. |
+| Build | `company_service.py` | `get_broker_info()` | CompanyService → BrokerLinkBuilder | Create a builder for the saved code and return URLs without AKShare calls or a link cache. |
+| Format | `broker_link_builder.py` | `get_ths_url()`, `get_xueqiu_url()` | BrokerLinkBuilder → URL strings | Keep the plain code for Tonghuashun. Xueqiu checks 4, 8 and 92 for BJ before 6 and 9 for SH. The remaining codes use SZ. |
+| Chart | `broker_link_builder.py` | `get_tradingview_url()` | BrokerLinkBuilder → TradingView | Use `/chart/?symbol=<code>` so the link needs no private layout access. |

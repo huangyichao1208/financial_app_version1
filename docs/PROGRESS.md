@@ -1,8 +1,13 @@
 # Rebuild handoff
 
-**Current phase — FR-15 implemented locally and uncommitted.** FR-14 is committed as 65a0cab.
+**Current phase — FR-16 implemented locally and uncommitted.** FR-15 is committed as 49be6e2.
 
-**Next step — Review the Research list and Refresh button in the browser for 920019.**
+**Next step — Review the FR-16 changes before committing.**
+
+## FR-16 — 2026-12-21
+
+1. Generate Tonghuashun, Xueqiu and TradingView links with `BrokerLinkBuilder`.
+2. Replace Broker Interface with Market Links and use only the public TradingView chart.
 
 ## FR-15 — 2026-12-21
 
@@ -35,6 +40,8 @@
 
 ## Current state
 
+- FR-16 passed 66 offline tests with two existing py_mini_racer warnings. For 605189, the browser opened the correct company on Tonghuashun, Xueqiu and TradingView's public chart. Roger confirmed the public chart opens.
+
 - FR-15 passed 60 offline tests with two existing py_mini_racer warnings. A live Flask check with temporary SQLite rendered two reports for 920019, then returned the same page with external lookup disabled. Both links returned HTTP 200 and PDF headers. Browser layout remains unchecked.
 
 - FR-14 passed 58 offline tests with two existing py_mini_racer warnings. A live Flask check loaded 12 announcements for 300014 into temporary SQLite. The second visit returned identical HTML with API calls disabled. External links have not been opened in a browser.
@@ -45,7 +52,7 @@
 - FR-11 JavaScript syntax and git diff checks passed. Browser verification with temporary SQLite created 科技 / AI, canceled one selection and saved 鼎捷数智 (300378) to the new list. Automated tests cover deletion, recreating a list with the same name and the empty state. No known FR-11 blockers.
 - The earlier FR-10 browser check of refresh controls remains outstanding. Automated tests cover that flow.
 - AKShare 1.20.82 is installed and locked. External matching accepts six-digit codes only. Info caches five fields by stock code with manual Refresh, and Shareholders caches quarterly reports.
-- FR-10 uses one section refresh route. Info, Shareholders, Annual Reports and Research fetch data. Broker Interface shows an unavailable message and Notes has no refresh action.
+- FR-10 uses one section refresh route. Info, Shareholders, Annual Reports and Research fetch data. Market Links and Notes have no refresh action.
 - FR-09 live Flask checks on a temporary database added 600030 and 000066 and verified five populated fields for each.
 - An earlier Work in progress stash contains the old popup version. Leave it untouched.
 
@@ -79,3 +86,4 @@
 - 2026-12-21 — Implemented FR-13 shareholder lookup, SQLite caching and manual refresh.
 - 2026-12-21 — Implemented FR-14 annual report links, caching and refresh.
 - 2026-12-21 — Implemented FR-15 research reports, PDF links and manual refresh.
+- 2026-12-21 — Implemented FR-16 Market Links with one public TradingView link.

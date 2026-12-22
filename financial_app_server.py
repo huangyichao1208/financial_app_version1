@@ -168,7 +168,7 @@ class FinancialAppServer:
     def refresh_company_section(self, category, code, section):
         """Refresh the selected section and return to the same company and category."""
         self.get_saved_stock(category, code)
-        if section not in CompanyService.SECTIONS or section == "notes":
+        if section not in CompanyService.REFRESHABLE_SECTIONS:
             abort(404)
 
         status = self.get_company_service().refresh_section(section, code)
@@ -192,6 +192,7 @@ class FinancialAppServer:
             content=content,
             refresh=refresh,
             sections=CompanyService.SECTIONS,
+            can_refresh=section in CompanyService.REFRESHABLE_SECTIONS,
             section=section,
             stock=stock,
             category=category,

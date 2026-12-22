@@ -26,26 +26,39 @@
          {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
-  {% set preview = section in ("broker", "notes") %}
+  {% set preview = section == "notes" %}
   <section class="{{ 'preview' if preview else 'company-info' }}">
     {% if preview %}
       <small>Coming soon</small>
     {% endif %}
     <header>
       <h2>{{ "Company Info" if section == "info" else sections[section] }}</h2>
-      {% if section != "notes" %}
+      {% if can_refresh %}
         <form method="post" action="{{ url_for('refresh_company_section', category=category, code=stock.code, section=section) }}">
-          {% if not preview and content.fetched_at %}
+          {% if content.fetched_at %}
             <time datetime="{{ content.fetched_at }}">Last updated {{ content.fetched_at | replace('T', ' ') }}</time>
           {% endif %}
           <button type="submit">Refresh</button>
         </form>
       {% endif %}
     </header>
-    {% if refresh == "unavailable" %}
-      <p role="status">Refresh is not available yet for {{ sections[section] }}.</p>
-    {% endif %}
-    {% if section == "info" %}
+    {% if section == "broker" %}
+      <p>Open {{ stock.name }} ({{ stock.code }}) on an external site in a new tab.</p>
+      <ul class="report-list">
+        <li>
+          <a href="{{ content.ths }}" target="_blank" rel="noopener noreferrer">Tonghuashun ↗</a>
+          <span>Stock quote</span>
+        </li>
+        <li>
+          <a href="{{ content.xueqiu }}" target="_blank" rel="noopener noreferrer">Xueqiu ↗</a>
+          <span>Stock quote</span>
+        </li>
+        <li>
+          <a href="{{ content.tradingview }}" target="_blank" rel="noopener noreferrer">TradingView ↗</a>
+          <span>K-line chart</span>
+        </li>
+      </ul>
+    {% elif section == "info" %}
       {% if not content.fetched_at %}
         <p role="status">Company data is unavailable. Click Refresh to try again.</p>
       {% elif refresh == "failed" %}

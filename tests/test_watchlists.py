@@ -128,6 +128,9 @@ def test_watchlist_info(client):
         if key == "info":
             assert "Company data is unavailable" in section.text
             assert "Coming soon" not in section.text
+        elif key == "broker":
+            assert "<h2>Market Links</h2>" in section.text
+            assert "Coming soon" not in section.text
         elif key == "research":
             assert "Research reports are unavailable" in section.text
             assert "Coming soon" not in section.text
@@ -155,16 +158,19 @@ def test_missing_stock_keeps_existing_rows(client):
     assert client.get("/watchlists/resources/002648/info?section=unknown").status_code == 404
 
 
-def test_company_service_message(client, monkeypatch):
-    """Check that the selected method receives the code and supplies the page text."""
-    def sample_broker(self, code):
-        return f"Broker information for {code}"
-
-    monkeypatch.setattr(CompanyService, "get_broker_info", sample_broker)
+def test_market_links(client):
+    """Show all three market links for the selected company in new tabs."""
     client.post("/watchlists/add", data={"category": "resources", "stock_query": "002648"})
-    url = "/watchlists/resources/002648/info"
-    assert "Broker information for 002648" in client.get(url + "?section=broker").text
-    assert "Company Info" in client.get(url).text
+    page = client.get("/watchlists/resources/002648/info?section=broker")
+    assert page.text.count('href="https://www.tradingview.com/') == 1
+    assert ">TradingView ↗</a>" in page.text
+    for url in (
+        "https://stockpage.10jqka.com.cn/002648/",
+        "https://xueqiu.com/S/SZ002648",
+        "https://www.tradingview.com/chart/?symbol=002648",
+    ):
+        assert f'href="{url}" target="_blank" rel="noopener noreferrer"' in page.text
+    assert 'href="/watchlists/resources"' in page.text
 
 
 def test_add_external_match(client, monkeypatch):
@@ -248,22 +254,12 @@ def test_failed_first_load_retries_only_once_per_request(client, monkeypatch):
     assert business.call_count == 3
 
 
-def test_refresh_preview(client, monkeypatch):
-    """Stay on the selected preview without fetching company info."""
-    section = "broker"
-    refresh_info = Mock()
-    monkeypatch.setattr(CompanyService, "refresh_company_info", refresh_info)
+def test_market_links_need_no_refresh(client):
+    """Market links are generated locally and cannot be refreshed by POST."""
     client.post("/watchlists/add", data={"category": "resources", "stock_query": "002648"})
     base = "/watchlists/resources/002648"
-    action = f"{base}/{section}/refresh"
-    page = client.get(f"{base}/info?section={section}")
-    assert f'action="{action}"' in page.text
-
-    result = client.post(action, follow_redirects=True)
-    assert result.request.path == f"{base}/info"
-    assert result.request.args["section"] == section
-    assert f"Refresh is not available yet for {CompanyService.SECTIONS[section]}" in result.text
-    refresh_info.assert_not_called()
+    assert "/refresh" not in client.get(f"{base}/info?section=broker").text
+    assert client.post(f"{base}/broker/refresh").status_code == 404
 
 
 def test_refresh_excludes_notes_and_unknown_sections(client):
