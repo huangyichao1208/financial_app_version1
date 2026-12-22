@@ -140,3 +140,15 @@ FR-08 originally used `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COM
 - Keep all URLs, HTTP methods, endpoint names, templates and database tables unchanged.
 - Use `financial_app_server.py` as the entry point for the server and tests.
 - Remove `constants.py` and keep section and quarter labels on `CompanyService` and `GapStockRepository` respectively.
+
+## FR-13 — Top shareholders
+
+### Added
+
+- Show up to ten shareholders with rank, name, shares held, holding ratio, change ratio and remark. Show the report date separately from the local update time.
+- Search completed quarters newest first in the current year and five preceding years. Skip empty or failed lookups and stop at the first report with named shareholders.
+- Cache reports in SQLite by stock code and period. Reuse them across watchlists and restarts.
+
+### Changed
+
+- Replace the Shareholders preview with a table and enable the shared Refresh action. Keep the latest saved report if the update fails. With no saved report, show a retry message.

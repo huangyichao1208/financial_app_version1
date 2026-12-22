@@ -34,7 +34,12 @@ visits use that local copy across all categories. Click **Refresh** at the
 top right of Company Info to fetch updates. Last updated is the local time
 of the most recent successful or partial update. Older fields are kept when
 a provider has no new value.
-The other five sections remain previews.
+
+Open **Shareholders** to see the latest available top ten shareholders.
+The first lookup checks completed quarters from newest to oldest. Subsequent
+visits use SQLite. Click **Refresh** to check for a newer report or update
+the current one. An unsuccessful refresh leaves the last saved report intact.
+The other four sections remain previews.
 
 Edit shared styles in `static/css/base.css`. Each template also loads its
 own stylesheet, for example `templates/index.html` loads `static/css/index.css`.

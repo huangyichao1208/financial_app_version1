@@ -1,4 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
+
+from gap_stock_repository import GapStockRepository
 
 
 class CompanyService:
@@ -18,11 +20,14 @@ class CompanyService:
         self.client = client
         self.repository = repository
 
-    def get_section(self, section, code):
+    def get_section(self, section, code, fetch_if_missing=True):
         """Call only the method for the selected section."""
+        if section == "info":
+            return self.get_company_info(code, fetch_if_missing)
+        if section == "shareholders":
+            return self.get_shareholders(code, fetch_if_missing)
+
         methods = {
-            "info": self.get_company_info,
-            "shareholders": self.get_shareholders,
             "annual_reports": self.get_annual_reports,
             "research": self.get_research_reports,
             "broker": self.get_broker_info,
@@ -55,6 +60,9 @@ class CompanyService:
         if section == "info":
             return "updated" if self.refresh_company_info(code) else "failed"
 
+        if section == "shareholders":
+            return "updated" if self.refresh_shareholders(code) else "failed"
+
         # Other data sources are still previews.
         return "unavailable"
 
@@ -80,10 +88,57 @@ class CompanyService:
         })
         return True
 
-    def get_shareholders(self, code):
-        """Preview the company's largest shareholders."""
-        # TODO: Retrieve the top ten shareholders from AKShare.
-        return "This section will show the top 10 shareholders, shares held and ownership percentages."
+    def period_candidates(self, today=None):
+        """List completed quarters in the current year and five previous years."""
+        today = today or date.today()
+        periods = []
+        for year in range(today.year, today.year - 6, -1):
+            for quarter in reversed(GapStockRepository.QUARTERS):
+                period = f"{year}{quarter}"
+                if period <= today.strftime("%Y%m%d"):
+                    periods.append(period)
+        return periods
+
+    def refresh_shareholders(self, code):
+        """Stop at the first nonempty report and never downgrade the saved period."""
+        saved = self.repository.get_shareholders(code)
+        for period in self.period_candidates():
+            if saved and period < saved["report_period"]:
+                break
+            records = self.client.get_shareholders(code, period)
+            if records:
+                fetched_at = datetime.now().isoformat(timespec="seconds")
+                self.repository.save_shareholders(code, period, records, fetched_at)
+                return True
+        return False
+
+    def get_shareholders(self, code, fetch_if_missing=True):
+        """Use the cached report unless this stock has no saved shareholders."""
+        report = self.repository.get_shareholders(code)
+        if report is None and fetch_if_missing:
+            self.refresh_shareholders(code)
+            report = self.repository.get_shareholders(code)
+        if report is None:
+            return {}
+
+        period = report["report_period"]
+        report["period_label"] = f"{period[:4]}-{period[4:6]}-{period[6:]}"
+        for row in report["records"]:
+            row["remark"] = self.shareholder_remark(row)
+        return report
+
+    def shareholder_remark(self, row):
+        """Use the provider's change label or the sign of the change ratio."""
+        if row.get("增减") == "新进":
+            return "New"
+        if row.get("增减") == "不变":
+            return "Unchanged"
+        change = row.get("变动比率")
+        if change is None:
+            return "—"
+        if change == 0:
+            return "Unchanged"
+        return "Increased" if change > 0 else "Decreased"
 
     def get_annual_reports(self, code):
         """Preview annual filings by reporting year."""

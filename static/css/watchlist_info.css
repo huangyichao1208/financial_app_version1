@@ -69,3 +69,27 @@
 {
   font-size: .88rem;
 }
+
+.holdings
+{
+  overflow-x: auto;
+  border-radius: .75rem;
+}
+
+.holdings td, .holdings thead th
+{
+  white-space: nowrap;
+  padding: .85rem .65rem;
+}
+
+.holdings tbody th
+{
+  min-width: 9rem;
+  overflow-wrap: anywhere;
+}
+
+.holdings tr > :nth-child(n+3)
+{
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

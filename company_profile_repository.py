@@ -1,13 +1,10 @@
+import json
 import sqlite3
 from contextlib import closing
 
 
 class CompanyProfileRepository:
-    """
-    Cache one company profile per stock code in SQLite across all watchlists.
-    Future methods will store and retrieve shareholder data, annual reports
-    and research reports.
-    """
+    """Cache company profiles and shareholder reports by stock code in SQLite."""
 
     def __init__(self, database_path):
         """Use the same SQLite file as WatchlistRepository."""
@@ -27,6 +24,15 @@ class CompanyProfileRepository:
                 office_address TEXT,
                 fetched_at TEXT NOT NULL,
                 partial INTEGER NOT NULL
+            )
+        """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS shareholders (
+                code TEXT NOT NULL,
+                report_period TEXT NOT NULL,
+                records TEXT NOT NULL,
+                fetched_at TEXT NOT NULL,
+                PRIMARY KEY (code, report_period)
             )
         """)
         return db
@@ -57,4 +63,29 @@ class CompanyProfileRepository:
                     fetched_at = excluded.fetched_at,
                     partial = excluded.partial
             """, info)
+            db.commit()
+
+    def get_shareholders(self, code):
+        """Load the latest saved shareholder report for this stock."""
+        with closing(self._connect()) as db:
+            row = db.execute("""
+                SELECT report_period, records, fetched_at FROM shareholders
+                WHERE code = ? ORDER BY report_period DESC LIMIT 1
+            """, (code,)).fetchone()
+        if row is None:
+            return None
+
+        report = dict(row)
+        report["records"] = json.loads(report["records"])
+        return report
+
+    def save_shareholders(self, code, report_period, records, fetched_at):
+        """Save the ordered list as one snapshot per stock and reporting period."""
+        with closing(self._connect()) as db:
+            db.execute("""
+                INSERT INTO shareholders (code, report_period, records, fetched_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(code, report_period) DO UPDATE SET
+                    records = excluded.records, fetched_at = excluded.fetched_at
+            """, (code, report_period, json.dumps(records, ensure_ascii=False), fetched_at))
             db.commit()

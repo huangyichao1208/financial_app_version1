@@ -60,3 +60,26 @@ class AKShareClient:
         if business.get("主营业务") or business.get("产品名称") or business.get("经营范围"):
             return code, business.get("股票简称") or "Name unavailable"
         return None
+
+    def prefixed_code(self, code):
+        """Add the exchange prefix required by Eastmoney."""
+        if code.startswith(("4", "8", "92")):
+            return "bj" + code
+        if code.startswith(("6", "9")):
+            return "sh" + code
+        return "sz" + code
+
+    def get_shareholders(self, code, report_period):
+        """Read one quarter's top shareholders, returning an empty list on failure."""
+        try:
+            df = ak.stock_gdfx_top_10_em(
+                symbol=self.prefixed_code(code), date=report_period
+            )
+            # Keep missing percentages distinct from a real zero.
+            df = df.astype(object).where(df.notna(), None)
+            records = df.to_dict("records")
+        except Exception as error:
+            logging.warning("Shareholder lookup failed for %s in %s: %s", code, report_period, error)
+            return []
+
+        return [row for row in records if row.get("股东名称")][:10]

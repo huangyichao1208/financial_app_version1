@@ -18,6 +18,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setitem(app.config, "DATABASE", tmp_path / "test.sqlite3")
     monkeypatch.setattr(AKShareClient, "get_profile", lambda self, code: {})
     monkeypatch.setattr(AKShareClient, "get_business", lambda self, code: {})
+    monkeypatch.setattr(AKShareClient, "get_shareholders", lambda self, code, period: [])
     return app.test_client()
 
 
@@ -103,7 +104,7 @@ def test_category_navigation(client):
 
 
 def test_watchlist_info(client):
-    """A saved company links to all six previews and back to its own category."""
+    """A saved company links to all six sections and back to its own category."""
     page = client.post("/watchlists/add", data={
         "category": "resources", "stock_query": "002648",
     }, follow_redirects=True)
@@ -124,6 +125,9 @@ def test_watchlist_info(client):
         assert section.status_code == 200
         if key == "info":
             assert "Company data is unavailable" in section.text
+            assert "Coming soon" not in section.text
+        elif key == "shareholders":
+            assert "Shareholder data is unavailable" in section.text
             assert "Coming soon" not in section.text
         else:
             assert f"<h2>{label}</h2>" in section.text
@@ -236,7 +240,7 @@ def test_failed_first_load_retries_only_once_per_request(client, monkeypatch):
     assert business.call_count == 3
 
 
-@pytest.mark.parametrize("section", ["shareholders", "annual_reports", "research", "broker"])
+@pytest.mark.parametrize("section", ["annual_reports", "research", "broker"])
 def test_refresh_preview(client, monkeypatch, section):
     """Stay on the selected preview without fetching company info."""
     refresh_info = Mock()

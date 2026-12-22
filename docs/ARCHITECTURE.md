@@ -142,3 +142,14 @@ All paths, methods and endpoints are unchanged. Flask registers the static route
 | `POST /watchlists/<category>/<code>/remove` | `remove_from_watchlist` | `self.remove_from_watchlist` |
 | `GET /static/<path:filename>` | `static` | `static` |
 | `GET /watchlists/<category>/<code>/info` | `watchlist_info` | `self.watchlist_info` |
+
+## FR-13 — Top shareholders
+
+| Flow | File | Method | Relationship | Responsibility |
+|---|---|---|---|---|
+| Open | `financial_app_server.py` | `watchlist_info()` | Server → `CompanyService.get_section()` | Pass the selected section and suppress a second fetch after a failed POST. |
+| Read | `company_service.py` | `get_shareholders()` | Service → `CompanyProfileRepository` | Load the latest report first. Fetch on a cache miss and prepare the report date and remarks for display. |
+| Search | `company_service.py` | `refresh_shareholders()`, `period_candidates()` | Service → `AKShareClient` | Use quarter ends from `GapStockRepository.QUARTERS`, independent of local JSON availability. Stop on success or before going behind the cached period. |
+| Request | `akshare_client.py` | `prefixed_code()`, `get_shareholders()` | Client → `ak.stock_gdfx_top_10_em()` | Prefix the stock code, request one period and convert the DataFrame to records. Preserve missing values as None and return an empty list on failure. |
+| Store | `company_profile_repository.py` | `save_shareholders()`, `get_shareholders()` | Repository → SQLite `shareholders` | Save the ordered list as JSON for each code and period. Replace the same quarter on refresh and read the newest period first. |
+| Display | `templates/watchlist_info.html` | Shareholders section | Jinja → shared refresh form | Display percentages in the units returned by AKShare, distinguish zero from missing values and show a warning on failed refresh. |

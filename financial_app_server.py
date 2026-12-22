@@ -185,11 +185,8 @@ class FinancialAppServer:
 
         service = self.get_company_service()
         refresh = request.args.get("refresh")
-        if section == "info" and refresh == "failed":
-            # A failed POST must not trigger a second API call on redirect.
-            content = service.get_company_info(code, fetch_if_missing=False)
-        else:
-            content = service.get_section(section, code)
+        # A failed POST must not trigger a second lookup on redirect.
+        content = service.get_section(section, code, fetch_if_missing=refresh != "failed")
         return render_template(
             "watchlist_info.html",
             content=content,

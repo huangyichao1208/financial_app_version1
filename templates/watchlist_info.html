@@ -26,15 +26,16 @@
          {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
-  <section class="{{ 'company-info' if section == 'info' else 'preview' }}">
-    {% if section != "info" %}
+  {% set preview = section not in ("info", "shareholders") %}
+  <section class="{{ 'preview' if preview else 'company-info' }}">
+    {% if preview %}
       <small>Coming soon</small>
     {% endif %}
     <header>
       <h2>{{ "Company Info" if section == "info" else sections[section] }}</h2>
       {% if section != "notes" %}
         <form method="post" action="{{ url_for('refresh_company_section', category=category, code=stock.code, section=section) }}">
-          {% if section == "info" and content.fetched_at %}
+          {% if not preview and content.fetched_at %}
             <time datetime="{{ content.fetched_at }}">Last updated {{ content.fetched_at | replace('T', ' ') }}</time>
           {% endif %}
           <button type="submit">Refresh</button>
@@ -60,6 +61,40 @@
           </div>
         {% endfor %}
       </dl>
+    {% elif section == "shareholders" %}
+      {% if not content %}
+        <p role="status">Shareholder data is unavailable. Click Refresh to try again.</p>
+      {% else %}
+        {% if refresh == "failed" %}
+          <p role="status">Refresh failed. Showing previously saved data.</p>
+        {% endif %}
+        <p>Top 10 shareholders · Report period <strong>{{ content.period_label }}</strong></p>
+        <div class="holdings">
+          <table aria-label="Top shareholders">
+            <thead>
+              <tr>
+                <th>Rank</th><th>Shareholder</th><th>Shares held</th>
+                <th>Holding ratio</th><th>Change ratio</th><th>Remark</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in content.records %}
+                {% set shares = row.get("持股数") %}
+                {% set ratio = row.get("占总股本持股比例") %}
+                {% set change = row.get("变动比率") %}
+                <tr>
+                  <td>{{ row.get("名次") or loop.index }}</td>
+                  <th scope="row" lang="zh">{{ row["股东名称"] }}</th>
+                  <td>{{ "{:,.0f}".format(shares) if shares is not none else "—" }}</td>
+                  <td>{{ "%.2f%%"|format(ratio) if ratio is not none else "—" }}</td>
+                  <td>{{ "%.2f%%"|format(change) if change is not none else "—" }}</td>
+                  <td>{{ row.remark }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
     {% else %}
       <p>{{ content }}</p>
     {% endif %}
