@@ -1,75 +1,62 @@
-# Financial App Version 1
+# Financial Research App
 
-Run `uv run financial_app_server.py` from this folder and open http://127.0.0.1:5000/.
+A personal financial research application for tracking Chinese A-share stocks, analyzing company fundamentals, and monitoring market sentiment.
 
-The homepage opens My Watchlists. Click **Net Profit Gap Stocks** at the top right.
-Choose Year, Quarter and Gap gain order and click Apply. For example, 2025 Q3 with lowest gains first opens
-`/gap-stocks?year=2025&quarter=0930&sort=asc`. To add data, put your UTF-8 JSON file in
-`data/gapstocks/` and refresh. Edit `STOCK_FILE` in `financial_app_server.py` and restart
-only to change the default. Use `gapstock_YYYYMMDD.json`
-with a quarter end of 0331, 0630, 0930 or 1231. Follow the supplied file's
-array format, with text stock codes, ISO dates and numeric fractional gains.
+Built using:
 
-Run `uv run pytest` for tests.
+- Backend: Python, Flask
+- Frontend: HTML, CSS, JavaScript, Jinja2
+- Database: SQLite
+- Financial Data: AKShare
+- Package Manager: uv
+- Testing: pytest
+- Task Scheduling: systemd timer
 
-In **My Watchlists**, click **+ New watchlist**, enter a unique name and click
-**Create**. To delete any list, including one of the four original lists,
-select it and click **Delete watchlist**. Review its name and stock count,
-then choose **Confirm deletion** or **Cancel**. Deletion permanently removes
-the list and its memberships. Other lists and cached company profiles remain.
-If no lists remain, the homepage opens the creation form.
+## Screenshots
 
-In **Net Profit Gap Stocks**, click a company name, choose a watchlist and
-click **Add** to open that list. **Cancel** keeps your filters and makes no changes.
-You can also search by code or exact name on the watchlist page. For unmatched
-six-digit codes, AKShare checks CNInfo and then THS. Names are searched locally only. Remove deletes
-only the selected membership.
+| Watchlists | Net Profit Gap Stocks |
+|:---:|:---:|
+| ![Watchlists](docs/images/watchlists.png) | ![Gap Stocks](docs/images/gap-stocks.png) |
+| **Company Information** | **Market Sentiment** |
+| ![Company Info](docs/images/company-info.png) | ![Market Sentiment](docs/images/market-sentiment.png) |
 
-Your personal lists live in `watchlists.sqlite3` in the project root. Git
-ignores this local file. Back it up separately with the app stopped.
+## Features
 
-Click **link** in the **Information** column to open Company Info.
-The first successful visit saves company data in watchlists.sqlite3. Later
-visits use that local copy across all categories. Click **Refresh** at the
-top right of Company Info to fetch updates. Last updated is the local time
-of the most recent successful or partial update. Older fields are kept when
-a provider has no new value.
+- **Watchlists** — Create and manage personalized stock categories.
+- **Net Profit Gap Stocks** — Explore quarterly stocks and compare gap gains.
+- **Company Research** — View company profiles, shareholders, annual reports and research reports.
+- **Market Links** — Access Tonghuashun, Xueqiu and TradingView.
+- **Notes** — Create, edit and delete personal research notes.
+- **Market Sentiment** — Track daily market turnover and limit-up break rates.
 
-Open **Shareholders** to see the latest available top ten shareholders.
-The first lookup checks completed quarters from newest to oldest. Subsequent
-visits use SQLite. Click **Refresh** to check for a newer report or update
-the current one. An unsuccessful refresh leaves the last saved report intact.
+## Getting Started
 
-Open **Annual Reports** for CNInfo announcements from January 1 five years ago
-through today. Click a linked title to open the filing or summary in a new tab.
-The app caches the list in SQLite. **Refresh** checks for new announcements and
-keeps the last saved list if the request fails or returns no results.
-Open **Research** to browse Eastmoney reports by date. Click a linked title
-to open its PDF in a new tab. **Refresh** adds new reports and fills missing
-PDF links while keeping previous reports in SQLite.
-Open **Market Links** for Tonghuashun, Xueqiu and TradingView in new tabs.
-TradingView opens the public chart for the selected stock.
-Links are generated from the stock code and need no refresh.
+In the project directory, you can run the following commands.
 
-Open **Notes** and select **+ New Note** to write a plain-text title and body.
-Click a title to read, edit or delete the note. Notes are stored in
-`watchlists.sqlite3` and shared across all watchlists for the same stock.
-Removing the stock leaves its notes intact. Confirming deletion of a note
-removes it from every category.
+### `uv sync`
 
-Edit shared styles in `static/css/base.css`. Each template also loads its
-own stylesheet, for example `templates/index.html` loads `static/css/index.css`.
+Installs the required dependencies and creates a virtual environment.
 
-## Market Sentiment
+### `uv run financial_app_server.py`
 
-Open **Market Sentiment** below **Net Profit Gap Stocks**. Choose **Market Turnover**
-or **Limit-Up Break Rate**, select a completed China trading date and click
-**Refresh**. Opening a page reads saved history only. A successful refresh updates
-just that date and indicator in `watchlists.sqlite3`.
+Runs the application in development mode.
 
-Click **Fill gaps · Last 14 days** for one indicator or run
-`uv run collect_sentiment.py` for both. The 14 calendar days end today
-from 16:00 Shanghai time and yesterday before then. Collection skips weekends
-and saved rows and continues past holidays. Use `uv run collect_sentiment.py --date 2026-12-21`
-to refresh both indicators for a specific date. Historical coverage depends on the data source.
-See [Linux scheduling](deploy/README.md) for automatic collection.
+Open [http://localhost:5000](http://localhost:5000) to view it in your browser.
+
+### `uv run pytest`
+
+Runs the automated test suite.
+
+### `uv run collect_sentiment.py`
+
+Collects missing market sentiment data from the last 14 calendar days.
+
+Automatic daily collection is available on Linux using systemd timers.
+
+See the [deployment guide](deploy/README.md) for more information.
+
+## Documentation
+
+- [Requirements](docs/REQUIREMENTS.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Development Progress](docs/PROGRESS.md)
