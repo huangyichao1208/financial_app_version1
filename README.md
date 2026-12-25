@@ -29,6 +29,11 @@ Built using:
 - **Notes** — Create, edit and delete personal research notes.
 - **Market Sentiment** — Track daily market turnover and limit-up break rates.
 
+## Gap Stock Data
+
+The Net Profit Gap Stocks page reads quarterly JSON files from [`data/gapstocks/`](data/gapstocks/).
+See [gap_stock_json_extract](https://github.com/huangyichao1208/gap_stock_json_extract) for the code that collects the data and generates these files.
+
 ## Getting Started
 
 In the project directory, you can run the following commands.

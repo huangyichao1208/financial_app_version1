@@ -226,3 +226,5 @@ FR-08 originally used `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COM
 
 - Treat a missing `来源` field as `yg` without changing existing JSON files.
 - Count matching records and distinguish an empty selection from a missing file. Watchlist lookup continues to search every source.
+
+## FR-20 — add a github link in README.md 
