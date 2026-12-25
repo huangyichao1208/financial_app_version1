@@ -32,6 +32,13 @@
         {% endfor %}
       </select>
     </label>
+    <label>Source
+      <select name="source">
+        {% for key, label in sources.items() %}
+          <option value="{{ key }}"{% if key == selected_source %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
     <label>Gap gain
       <select name="sort">
         <option value="desc"{% if sort == "desc" %} selected{% endif %}>Highest first</option>
@@ -44,9 +51,10 @@
   {% if not categories %}
     <p><a href="{{ url_for('index') }}">Create a watchlist</a> to add companies.</p>
   {% endif %}
-  <p>{{ stocks|length }} companies</p>
+  <p>{{ stocks|length }} {{ "record" if stocks|length == 1 else "records" }}</p>
+  <div class="gap-table">
   <table>
-    <thead><tr><th>Company</th><th>Stock code</th><th>Announcement date</th><th aria-sort="{{ 'descending' if sort == 'desc' else 'ascending' }}">Gap gain {{ '↓' if sort == 'desc' else '↑' }}</th></tr></thead>
+    <thead><tr><th>Company</th><th>Stock code</th><th>Announcement date</th><th>Source</th><th aria-sort="{{ 'descending' if sort == 'desc' else 'ascending' }}">Gap gain {{ '↓' if sort == 'desc' else '↑' }}</th></tr></thead>
     <tbody>
     {% for stock in stocks %}
       <tr>
@@ -61,11 +69,13 @@
         </th>
         <td>{{ stock["股票代码"] }}</td>
         <td>{{ stock["公告日期"] }}</td>
+        <td><span class="source source-{{ stock['来源'] }}">{{ stock["来源"]|upper }}</span></td>
         <td class="{{ 'negative' if stock['跳空涨幅'] < 0 else 'gain' }}">{{ '%+.2f%%'|format(stock["跳空涨幅"] * 100) }}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
 
   {% if categories %}
   <dialog id="watchlist" aria-labelledby="company-name">
@@ -90,7 +100,7 @@
   {% elif stocks is none %}
   <p>No data source available for this period.</p>
   {% else %}
-  <p>No companies in this period.</p>
+  <p>No companies match the selected period and source.</p>
   {% endif %}
 </main>
 </body>

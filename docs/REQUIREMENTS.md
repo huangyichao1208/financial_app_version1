@@ -214,3 +214,15 @@ FR-08 originally used `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COM
 ### Changed
 
 - Add Market Sentiment below Net Profit Gap Stocks on the watchlist homepage.
+
+## FR-19 — Gap stock sources
+
+### Added
+
+- Filter by YG (default), KB, BG or All alongside year, quarter and gap gain order. Reject unsupported source values with HTTP 400.
+- Display a labeled source badge for each event. Keep separate announcements for the same stock and sort the filtered records together.
+
+### Changed
+
+- Treat a missing `来源` field as `yg` without changing existing JSON files.
+- Count matching records and distinguish an empty selection from a missing file. Watchlist lookup continues to search every source.

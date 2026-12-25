@@ -1,8 +1,13 @@
 # Rebuild handoff
 
-**Current phase — FR-18 market sentiment implemented locally and uncommitted.** Commit 9891815 contains FR-17 Notes despite its FR-18 commit title.
+**Current phase — FR-19 implemented locally and uncommitted.** FR-18 was committed as dc62771 and merged in 1d93a64.
 
-**Next step — Verify and enable the [user timer](../deploy/README.md) on the Linux server.**
+**Next step — Review FR-19 before committing and decide whether to include the untracked 2026 Q3 JSON file.**
+
+## FR-19 — 2026-12-24
+
+1. Filter gap stocks by YG, KB, BG or All. Older records default to YG.
+2. Show each event with its source and keep watchlist searches independent of the filter.
 
 ## FR-18 — 2026-12-21
 
@@ -50,6 +55,8 @@
 4. The `WatchlistRepository` class now manages categories in SQLite.
 
 ## Current state
+
+- FR-19 passed 97 tests with two warnings. Flask checks verified all four filters across nine local files, including 400 legacy records and 38 mixed-source Q3 records. KB used mock data for positive matches. Browser appearance remains unchecked. Linux timer deployment from FR-18 remains unverified.
 
 - FR-18 passed 91 offline tests including the Shanghai cutoff and a simulated long holiday for both indicators with two existing py_mini_racer warnings. Live temporary SQLite checks covered both indicators via CLI and Flask. Browser turnover succeeded. An inconsistent stock pool triggered the failure message. After adding one retry, the Flask POST and cached GET passed. Linux systemd execution remains unverified on macOS.
 
@@ -105,3 +112,4 @@
 - 2026-12-21 — Implemented FR-17 company notes with NoteRepository and a shared editor.
 - 2026-12-21 — Implemented FR-18 daily market history, manual refresh and Linux timer files.
 - 2026-12-21 — Extended both indicators to a shared 14-day backfill with manual and scheduled entry points.
+- 2026-12-24 — Implemented FR-19 source filtering and legacy JSON support.

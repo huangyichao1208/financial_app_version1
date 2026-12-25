@@ -4,6 +4,8 @@ import json
 class GapStockRepository:
     """Read quarterly gap stock lists from the configured JSON directory."""
 
+    SOURCES = {"yg": "YG", "kb": "KB", "bg": "BG", "all": "All"}
+
     QUARTERS = {
         "0331": "Q1",
         "0630": "Q2",
@@ -34,13 +36,20 @@ class GapStockRepository:
             years.add(year)
         return sorted(years, reverse=True)
 
-    def load_stocks(self, year, quarter):
-        """Return the quarterly list, or None if the file is missing."""
+    def load_stocks(self, year, quarter, source="all"):
+        """Filter quarterly records by source, keeping all sources for stock lookups."""
         path = self.folder / f"gapstock_{year}{quarter}.json"
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
+            stocks = json.loads(path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return None
+
+        # Older quarterly files contain only YG records.
+        for stock in stocks:
+            stock.setdefault("来源", "yg")
+        if source == "all":
+            return stocks
+        return [stock for stock in stocks if stock["来源"] == source]
 
     def get_stock(self, year, quarter, code):
         """Return the full record for a stock in one specific quarter."""

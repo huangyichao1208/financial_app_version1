@@ -132,7 +132,11 @@ class FinancialAppServer:
         if sort not in ("asc", "desc"):
             abort(400, "Invalid sort order.")
 
-        return year, quarter, sort, years
+        source = request.args.get("source", "yg")
+        if source not in repository.SOURCES:
+            abort(400, "Invalid stock source.")
+
+        return year, quarter, sort, source, years
 
     def get_watchlist_repository(self):
         """Use the current database path, including temporary paths in tests."""
@@ -181,8 +185,8 @@ class FinancialAppServer:
 
     def gap_stocks(self):
         repository = self.get_gap_stock_repository()
-        year, quarter, sort, years = self.selected_period(repository)
-        stocks = repository.load_stocks(year, quarter)
+        year, quarter, sort, source, years = self.selected_period(repository)
+        stocks = repository.load_stocks(year, quarter, source)
         if stocks:
             # Python's stable sort keeps the newest date first when gains are equal.
             stocks.sort(key=lambda row: row["公告日期"], reverse=True)
@@ -195,6 +199,8 @@ class FinancialAppServer:
             quarters=repository.QUARTERS,
             selected_year=year,
             selected_quarter=quarter,
+            sources=repository.SOURCES,
+            selected_source=source,
             sort=sort,
             stocks=stocks,
             categories=self.get_watchlist_repository().list_categories(),

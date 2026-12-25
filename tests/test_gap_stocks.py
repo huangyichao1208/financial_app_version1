@@ -92,3 +92,62 @@ def test_watchlist_picker(stock_file):
     assert 'id="cancel"' in page
     assert "-9.60%" in page
     assert "No companies" in client.get("/watchlists/resources").text
+
+
+@pytest.fixture
+def mixed_sources(stock_file):
+    """Mix legacy and new records, including two events for one company."""
+    stock_file.write_text("""[
+      {"股票代码":"000001","股票简称":"旧记录","公告日期":"2025-04-01","跳空涨幅":0.02},
+      {"股票代码":"300821","股票简称":"东岳硅材","公告日期":"2025-04-08","跳空涨幅":0.039,"来源":"yg"},
+      {"股票代码":"688518","股票简称":"联赢激光","公告日期":"2025-04-10","跳空涨幅":0.08,"来源":"kb"},
+      {"股票代码":"300821","股票简称":"东岳硅材","公告日期":"2025-04-20","跳空涨幅":0.11,"来源":"bg"}
+    ]""", encoding="utf-8")
+    return stock_file
+
+
+def test_default_source(mixed_sources):
+    """Show legacy and explicit YG rows by default without rewriting the file."""
+    original = mixed_sources.read_bytes()
+    client = app.test_client()
+    page = client.get("/gap-stocks").text
+    assert page == client.get("/gap-stocks?source=yg").text
+    assert 'value="yg" selected' in page
+    assert page.count('source-yg">YG') == 2
+    assert "+3.90%" in page and "+2.00%" in page
+    assert "+8.00%" not in page and "+11.00%" not in page
+    assert mixed_sources.read_bytes() == original
+
+
+@pytest.mark.parametrize("source, gain", [("kb", "+8.00%"), ("bg", "+11.00%")])
+def test_source_filter(mixed_sources, source, gain):
+    """Keep the chosen source and show only its matching record."""
+    page = app.test_client().get(f"/gap-stocks?source={source}").text
+    assert f'value="{source}" selected' in page
+    assert f'source-{source}">{source.upper()}' in page
+    assert "1 record" in page and gain in page
+
+
+def test_all_sources(mixed_sources):
+    """Keep separate events for one company and sort across all sources."""
+    page = app.test_client().get("/gap-stocks?year=2025&quarter=0331&source=all&sort=asc").text
+    assert 'value="all" selected' in page
+    assert "4 records" in page and page.count("东岳硅材") == 2
+    assert page.index("+2.00%") < page.index("+3.90%") < page.index("+8.00%") < page.index("+11.00%")
+
+
+def test_source_validation(stock_file):
+    """Distinguish invalid filters, missing files and empty matches."""
+    client = app.test_client()
+    assert client.get("/gap-stocks?source=other").status_code == 400
+    assert "No data source" in client.get("/gap-stocks?source=bg").text
+    stock_file.write_text('[{"股票代码":"000001"}]', encoding="utf-8")
+    assert "No companies match" in client.get("/gap-stocks?source=bg").text
+
+
+def test_watchlist_lookup_across_sources(mixed_sources):
+    """Allow a KB-only company to be added to a watchlist."""
+    page = app.test_client().post("/watchlists/add", data={
+        "category": "resources", "stock_query": "688518"
+    }, follow_redirects=True)
+    assert "联赢激光" in page.text

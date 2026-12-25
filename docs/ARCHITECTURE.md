@@ -204,3 +204,11 @@ All paths, methods and endpoints are unchanged. Flask registers the static route
 | Fetch | `akshare_client.py` | `get_market_amounts()`, `get_limit_up_pools()` | AKShareClient → SSE, SZSE and Eastmoney | Read both exchange reports and both pools. Retry the Shenzhen workbook over HTTPS if AKShare fails. |
 | Calculate | `market_sentiment_service.py` | `refresh()`, `_update_amount()`, `_update_break_rate()` | MarketSentimentService → AKShareClient and MarketRepository | Convert Shanghai turnover to yuan. Check distinct, disjoint pools, retry inconsistent data once and divide failed by total limit-ups. Skip empty pools. |
 | Store | `market_repository.py` | `save_amount()`, `save_break_rate()`, `list_amounts()`, `list_break_rates()` | MarketRepository → SQLite | Store yuan and fractional rates by date in separate market_amount and market_break_rate tables in watchlists.sqlite3. |
+
+## FR-19 — Gap stock sources
+
+| Flow | File | Method | Relationship | Responsibility |
+|---|---|---|---|---|
+| Select | `financial_app_server.py` | `selected_period()`, `gap_stocks()` | FinancialAppServer → GapStockRepository | Default the GET parameter to yg, validate it against SOURCES and sort the filtered events by gain, then newest announcement. |
+| Read | `gap_stock_repository.py` | `load_stocks()` | GapStockRepository → quarterly JSON | Supply yg in memory for missing 来源 keys. The repository defaults to all so find_stock() and get_stock() can still locate KB and BG records. |
+| Display | `templates/gap_stocks.html`, `static/css/gap_stocks.css` | GET form and table | Flask → Jinja | Preserve the source selection, show text and color for each source and count events even when a stock appears twice. |

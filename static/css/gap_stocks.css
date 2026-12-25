@@ -57,3 +57,35 @@ dialog select
   background: white;
   color: #075c4c;
 }
+
+.source
+{
+  display: inline-block;
+  padding: .2rem .55rem;
+  border-radius: 1rem;
+  font-size: .85em;
+  font-weight: 700;
+}
+
+.source-yg
+{
+  background: #dff5ec;
+  color: #075c4c;
+}
+
+.source-kb
+{
+  background: #fff1ce;
+  color: #794900;
+}
+
+.source-bg
+{
+  background: #e3efff;
+  color: #204e8a;
+}
+
+@media (max-width: 700px)
+{
+  .gap-table { overflow-x: auto; }
+}

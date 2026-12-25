@@ -23,7 +23,7 @@ Built using:
 ## Features
 
 - **Watchlists** — Create and manage personalized stock categories.
-- **Net Profit Gap Stocks** — Explore quarterly stocks and compare gap gains.
+- **Net Profit Gap Stocks** — Filter quarterly records by YG (default), KB, BG or All and compare gap gains. Records without a source appear under YG.
 - **Company Research** — View company profiles, shareholders, annual reports and research reports.
 - **Market Links** — Access Tonghuashun, Xueqiu and TradingView.
 - **Notes** — Create, edit and delete personal research notes.
