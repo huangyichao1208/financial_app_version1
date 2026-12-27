@@ -227,4 +227,10 @@ FR-08 originally used `constants.py` to manage `QUARTERS`, `CATEGORIES` and `COM
 - Treat a missing `来源` field as `yg` without changing existing JSON files.
 - Count matching records and distinguish an empty selection from a missing file. Watchlist lookup continues to search every source.
 
-## FR-20 — add a github link in README.md 
+## FR-20 — add a github link in README.md
+
+## Mobile watchlists
+
+### Changed
+
+- Keep navigation, forms and stock actions accessible without horizontal scrolling. Display each stock as a card at widths up to 600 px.

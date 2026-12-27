@@ -1,8 +1,13 @@
 # Rebuild handoff
 
-**Current phase — FR-19 implemented locally and uncommitted.** FR-18 was committed as dc62771 and merged in 1d93a64.
+**Current phase — Mobile watchlist layout implemented locally and uncommitted.** FR-19 and FR-20 are committed as b8e936f and 9bbb845.
 
-**Next step — Review FR-19 before committing and decide whether to include the untracked 2026 Q3 JSON file.**
+**Next step — Review the mobile watchlist layout before committing.**
+
+## Mobile watchlists — 2026-12-26
+
+- Stack stock rows into cards on phones and wrap long names at all widths.
+- All 97 tests passed. Chrome checks at 10 widths from 240 to 1024 px found no horizontal overflow with forms open or closed. Physical devices remain untested.
 
 ## FR-19 — 2026-12-24
 
@@ -113,3 +118,4 @@
 - 2026-12-21 — Implemented FR-18 daily market history, manual refresh and Linux timer files.
 - 2026-12-21 — Extended both indicators to a shared 14-day backfill with manual and scheduled entry points.
 - 2026-12-24 — Implemented FR-19 source filtering and legacy JSON support.
+- 2026-12-26 — Verified responsive watchlist navigation, forms and stock cards.

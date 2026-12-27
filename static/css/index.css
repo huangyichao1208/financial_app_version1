@@ -1,4 +1,4 @@
-/* Watchlist homepage header and Remove buttons. */
+/* Watchlist homepage, category controls and stock list. */
 
 .remove
 {
@@ -36,20 +36,12 @@
   font-weight: 600;
 }
 
-@media (max-width: 420px)
-{
-  .remove button
-  {
-    padding: 0 .4rem;
-  }
-}
-
 .categories
 {
   align-items: flex-start;
 }
 
-.categories a, h1
+.categories a, h1, tbody th
 {
   overflow-wrap: anywhere;
 }
@@ -109,4 +101,115 @@ details form
 {
   background: #ac3744;
   border-color: #ac3744;
+}
+
+@media (max-width: 600px)
+{
+  main
+  {
+    margin: 1.5rem auto;
+    overflow-wrap: anywhere;
+  }
+
+  .watchlist-header, .market-links
+  {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    margin-left: 0;
+  }
+
+  .categories
+  {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    align-items: stretch;
+    margin-bottom: 1.5rem;
+  }
+
+  .categories a, .categories summary
+  {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: .65rem .4rem;
+  }
+
+  .categories details
+  {
+    grid-column: 1 / -1;
+  }
+
+  .categories summary
+  {
+    width: auto;
+  }
+
+  form:not(.remove)
+  {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  label, input
+  {
+    min-width: 0;
+    width: 100%;
+    font-size: 1rem;
+  }
+
+  /* Keep column headings available to screen readers above the stacked rows. */
+  thead
+  {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  table, tbody
+  {
+    display: block;
+    background: transparent;
+  }
+
+  tbody tr
+  {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .75rem;
+    padding: .85rem;
+    border: 1px solid #dce5eb;
+    border-radius: .65rem;
+    background: white;
+    font-size: 1rem;
+  }
+
+  tbody th, tbody td
+  {
+    border: none;
+    padding: 0;
+    white-space: normal;
+  }
+
+  tbody td:first-of-type
+  {
+    text-align: right;
+    color: #536979;
+  }
+
+  tbody a
+  {
+    display: inline-block;
+    padding: .75rem 0;
+    font-weight: 600;
+  }
+
+  tbody a::before
+  {
+    content: "Info ";
+  }
 }
