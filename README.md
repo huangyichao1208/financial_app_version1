@@ -34,6 +34,9 @@ Built using:
 The Net Profit Gap Stocks page reads quarterly JSON files from [`data/gapstocks/`](data/gapstocks/).
 See [gap_stock_json_extract](https://github.com/huangyichao1208/gap_stock_json_extract) for the code that collects the data and generates these files.
 
+## PostgreSQL version
+See [financial_app_version_PostgreSQL](https://github.com/huangyichao1208/financial_app_version_PostgreSQL) for the code that use the database version of PostgreSQL.
+
 ## Getting Started
 
 In the project directory, you can run the following commands.
